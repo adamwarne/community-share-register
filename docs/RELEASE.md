@@ -1,7 +1,7 @@
 # Release process — community review
 
 ## Local checks
-1. Review the exact candidate source, run npm run check and npm test.
+1. Review the exact candidate source, run npm ci, npm run build, npm run check and npm test. Confirm root main.js and dist/main.js match src/main.js byte-for-byte.
 2. Use a copy of an existing vault and a fresh vault on macOS; also test Windows and Linux desktop before asserting support. Use the checklist below.
 3. Author and copyright holder Adam Warne and MIT licence confirmed; root LICENSE included. The proposed plugin ID was not found in the published community-plugins.json index on 25-Dec-2026; final uniqueness validation occurs at submission. Enable GitHub private vulnerability reporting before opening the repository to users. No personal/production data in repository.
 4. Create a public GitHub repository named community-share-register (proposed), commit source, docs, approved licence and manifest to its default branch. Check CI. Do not upload entire workspace, vault, test output with personal data or historical experimental archives.

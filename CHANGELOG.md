@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2 — reproducible build layout
+
+- Separate readable plugin source from generated root installation file.
+- Build from an empty output directory without external dependencies or subprocesses; package the same bytes for GitHub attestations.
+- No changes to register functionality or data format.
+
 ## 0.6.1 — community review remediation
 
 - Reproducible dependency-free build, lockfile and GitHub build provenance.

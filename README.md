@@ -2,7 +2,7 @@
 
 Manage a community society's share register in a local Obsidian vault. Designed for volunteer committees that want to retain control of their records rather than depend on a hosted register service.
 
-**Early public release (0.6.1), pending Community directory approval. Desktop only.** Use a separate vault, backed up regularly. Test with fictional data before relying on it for live records.
+**Early public release (0.6.2), pending Community directory approval. Desktop only.** Use a separate vault, backed up regularly. Test with fictional data before relying on it for live records.
 
 ## What it does
 
@@ -38,6 +38,6 @@ CSV import, AirRegister migration, configurable society rules, interest distribu
 
 ## Development
 
-The readable JavaScript in this repository is the actual plugin source and install artifact; no bundler is required. See [Contributing](CONTRIBUTING.md) and [release process](docs/RELEASE.md). Run `npm run check` and `npm test` with Node.js 18 or newer and Python 3 (`python3` on macOS/Linux; `python` on Windows). The tests simulate Obsidian APIs and exercise real local ZIP/crypto/file operations; they do not replace desktop testing.
+The readable JavaScript in `src/main.js` is the actual plugin source. No bundler or third-party dependencies are required. `npm ci` followed by `npm run build` generates the root `main.js` and the three identical installation assets in `dist/`. See [Contributing](CONTRIBUTING.md) and [release process](docs/RELEASE.md). Run `npm run check` and `npm test` with Node.js 18 or newer and Python 3 (`python3` on macOS/Linux; `python` on Windows). The tests simulate Obsidian APIs and exercise real local ZIP/crypto/file operations; they do not replace desktop testing.
 
 Licensed under the [MIT License](LICENSE). Copyright © 2026 Adam Warne. An independent community plugin, not affiliated with or endorsed by Obsidian.

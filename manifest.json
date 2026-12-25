@@ -1,7 +1,7 @@
 {
   "id": "community-share-register",
   "name": "Community Share Register",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "minAppVersion": "1.15.1",
   "description": "Manage community society share registers, member records, officers, transactions, reconciliation and local backups.",
   "author": "Adam Warne",

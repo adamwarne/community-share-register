@@ -20,9 +20,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --ignore-scripts
+      - run: npm run build
       - run: npm run check
       - run: npm test
-      - run: npm run build
       - name: Attest plugin assets
         uses: actions/attest@v4
         with:

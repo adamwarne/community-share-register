@@ -1,12 +1,13 @@
 {
   "name": "community-share-register",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "private": true,
   "description": "Local Markdown-based community share register for Obsidian",
   "scripts": {
     "test": "node tests/run.cjs",
-    "check": "node --check main.js && node --check recover-backup.cjs",
-    "build": "node scripts/build.cjs"
+    "check": "node --check src/main.js && node --check scripts/build.cjs && node --check recover-backup.cjs",
+    "build": "node scripts/build.cjs",
+    "pretest": "npm run build"
   },
   "engines": {
     "node": ">=18"

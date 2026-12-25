@@ -16,3 +16,6 @@ Exports/
 # Local test output
 docs/test-results.txt
 dist/
+
+# Generated plugin build
+/main.js
