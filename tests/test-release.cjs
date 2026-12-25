@@ -17,6 +17,10 @@ const P=ctx.module.exports,{sameAddress,reconciliationState,validateCSVPath,NUME
  p.chooseCSVPath=async()=>({path:dest,overwrite:false});await assert.rejects(()=>p.saveCSV('Transactions','different'),/EEXIST/);assert.equal(fs.readFileSync(dest,'utf8'),data);
  p.chooseCSVPath=async()=>({path:dest,overwrite:true});p.redactionSession={active:true};await assert.rejects(()=>p.saveCSV('Transactions','different'),/Exit Redacted view/);assert.equal(fs.readFileSync(dest,'utf8'),data);p.redactionSession=null;
  p.chooseCSVPath=async()=>{p.redactionSession={active:true};return {path:dest,overwrite:true}};await assert.rejects(()=>p.saveCSV('Transactions','different'),/Exit Redacted view/);p.redactionSession=null;
+ p.chooseCSVPath=async()=>({path:dest,overwrite:true});assert.equal(await p.saveCSV('Transactions','replacement'),true);assert.equal(fs.readFileSync(dest,'utf8'),'replacement');
+ const linked=path.join(dir,'linked.csv');fs.linkSync(dest,linked);
+ p.chooseCSVPath=async()=>({path:linked,overwrite:true});await assert.rejects(()=>p.saveCSV('Transactions','unsafe'),/regular, unlinked/);assert.equal(fs.readFileSync(dest,'utf8'),'replacement');fs.unlinkSync(linked);
+ if(process.platform!=='win32'){fs.symlinkSync(dest,linked);await assert.rejects(()=>p.saveCSV('Transactions','unsafe'),/regular, unlinked/);assert.equal(fs.readFileSync(dest,'utf8'),'replacement');fs.unlinkSync(linked);}
  assert.throws(()=>validateCSVPath('relative.csv'),/absolute/);assert.throws(()=>validateCSVPath(path.join(dir,'file.md')),/csv/);
  assert.equal(validateCSVPath(path.join(dir,'file')),path.join(dir,'file.csv'));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}

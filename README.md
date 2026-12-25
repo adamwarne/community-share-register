@@ -2,7 +2,7 @@
 
 Manage a community society's share register in a local Obsidian vault. Designed for volunteer committees that want to retain control of their records rather than depend on a hosted register service.
 
-**Early public release (0.6.0), pending Community directory approval. Desktop only.** Use a separate vault, backed up regularly. Test with fictional data before relying on it for live records.
+**Early public release (0.6.1), pending Community directory approval. Desktop only.** Use a separate vault, backed up regularly. Test with fictional data before relying on it for live records.
 
 ## What it does
 

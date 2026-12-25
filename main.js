@@ -903,6 +903,7 @@ module.exports=class CommunityShareRegister extends Plugin{
  markNativeRibbonActions(){
   if(this.stopped)return;
   const own=(this.registerRibbonIcons||[]).filter(e=>e.isConnected!==false),candidates=new Set(document.querySelectorAll?.('.side-dock-ribbon-action,.side-dock-actions .clickable-icon,.ribbon-actions .clickable-icon')||[]);
+  if(!own.length){for(const el of candidates)el.classList.remove('csr-native-ribbon-action');return;}
   // Discover the actual sibling group from our own registered elements, even
   // on themes whose ribbon container uses a different class.
   for(const icon of own){const parent=icon.parentElement;if(!parent)continue;if(own.filter(e=>e.parentElement===parent).length>1||parent.matches?.('.side-dock-actions,.ribbon-actions'))for(const sibling of parent.children)if(sibling.matches?.('.clickable-icon,.side-dock-ribbon-action,button,[role=button],[aria-label]'))candidates.add(sibling);}
@@ -1200,7 +1201,23 @@ module.exports=class CommunityShareRegister extends Plugin{
   if(!target)return false;
   this.redactionGuard();
   const destination=validateCSVPath(target.path);
-  await fs.writeFile(destination,data,{encoding:'utf8',flag:target.overwrite&&destination===path.normalize(text(target.path).trim())?'w':'wx',mode:0o600});
+  // New exports are exclusive; an explicitly approved overwrite may only
+  // replace a regular, singly linked file. Verify identity before truncation.
+  const overwrite=target.overwrite&&destination===path.normalize(text(target.path).trim());
+  let existing=null;
+  if(overwrite)try{existing=await fs.lstat(destination);}catch(e){if(e.code!=='ENOENT')throw e;}
+  this.redactionGuard();
+  if(!existing)await fs.writeFile(destination,data,{encoding:'utf8',flag:'wx',mode:0o600});
+  else{
+   if(!existing.isFile()||existing.isSymbolicLink()||existing.nlink!==1)throw Error('Choose a regular, unlinked CSV file.');
+   const c=require('fs').constants,handle=await fs.open(destination,c.O_RDWR|(c.O_NOFOLLOW||0));
+   try{
+    const actual=await handle.stat();
+    if(!actual.isFile()||actual.nlink!==1||actual.dev!==existing.dev||actual.ino!==existing.ino)throw Error('Export destination changed; choose it again.');
+    this.redactionGuard();
+    await handle.truncate(0);await handle.writeFile(data,{encoding:'utf8'});
+   }finally{await handle.close();}
+  }
   this.journalSettings.lastExportDirectory=path.dirname(destination);
   try{await this.saveData(this.journalSettings);}catch(e){new Notice('CSV saved, but the last export folder could not be remembered.',8000);}
   this.notifyCSVExport(destination);return true;
@@ -1316,7 +1333,7 @@ module.exports=class CommunityShareRegister extends Plugin{
   const chosen=await this.chooseBackupPath(path.join(folder,label+'-'+stamp+'.'+ext),ext);if(!chosen)return null;
   const dest=validateArchivePath(chosen,ext),realParent=await fs.realpath(path.dirname(dest)),base=this.app.vault.adapter?.getBasePath?.();
   if(base){const relative=path.relative(await fs.realpath(base),realParent);if(relative===''||(!relative.startsWith('..'+path.sep)&&relative!=='..'&&!path.isAbsolute(relative)))throw Error('Save backups outside the vault.');}
-  this.redactionGuard();const zip=Backup.encode(capture.records,capture.config,capture.summary,this.manifest?.version||'0.6.0');const data=password?await Backup.encrypt(zip,password):zip;
+  this.redactionGuard();const zip=Backup.encode(capture.records,capture.config,capture.summary,this.manifest?.version||'0.6.1');const data=password?await Backup.encrypt(zip,password):zip;
   let created=false;try{const handle=await fs.open(dest,'wx',0o600);created=true;try{await handle.writeFile(data);await handle.sync();}finally{await handle.close();}const actual=await fs.readFile(dest);if(!actual.equals(data))throw Error('Written backup verification failed.');Backup.decode(password?await Backup.decrypt(actual,password):actual);}catch(e){if(created)await fs.unlink(dest).catch(()=>{});throw e;}
   return dest;
  }

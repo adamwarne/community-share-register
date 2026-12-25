@@ -124,7 +124,7 @@ body.csr-protected-active .status-bar-item.plugin-editor-status {display:none!im
 /* Compact contact forms; other register modals retain their existing layout. */
 .modal.csr-contact-modal {width:min(620px,calc(100vw - 32px));max-width:calc(100vw - 32px);}
 .csr-contact-form {padding-top:4px;}
-.csr-contact-form .csr-contact-field {display:grid;grid-template-columns:minmax(125px, 36%) minmax(0,1fr);column-gap:16px;align-items:center;padding:5px 0;border:0;}
+.csr-contact-form .csr-contact-field {display:grid;grid-template-columns:minmax(125px, 36%) minmax(0,1fr);gap:0 16px;align-items:center;padding:5px 0;border:0;}
 .csr-contact-form .csr-contact-field .setting-item-info {min-width:0;margin:0;}
 .csr-contact-form .csr-contact-field .setting-item-name {font-size:var(--font-ui-small);line-height:1.35;}
 .csr-contact-form .csr-contact-field .setting-item-control {min-width:0;display:flex;justify-content:flex-start;gap:8px;}
@@ -172,13 +172,6 @@ body.csr-protected-active .status-bar-item.plugin-editor-status {display:none!im
 .csr-root .csr-page-body {padding-top:10px;}
 .csr-root .csr-table :is(th,td) {padding:8px 12px;}
 
-/* Dedicated mode hides only other actions in the left ribbon, not the native
-   sidebar toggle, vault controls, settings dialog or underlying commands.
-   Guard against changed theme/Obsidian DOM: do not hide if no marked icon exists. */
-body.csr-dedicated-workspace .workspace-ribbon.mod-left .side-dock-actions:has(> .csr-ribbon-action) > :is(.clickable-icon,.side-dock-ribbon-action):not(.csr-ribbon-action) {
-  display:none!important;
-}
-
 /* Redacted inspection: a native modal dialog isolates the visible controls.
    The vault and app memory are still accessible outside this UI safeguard. */
 .csr-redacted-dialog {color:var(--text-normal);background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:12px;padding:0;width:min(460px,calc(100vw - 40px));max-width:none;max-height:calc(100vh - 40px);box-shadow:var(--shadow-lg);font-family:var(--font-interface);}
@@ -209,14 +202,6 @@ body.csr-redacted-active > :not(.csr-redacted-dialog) {visibility:hidden!importa
  .csr-redaction-exit,.csr-redaction-unlock,.csr-redaction-body .csr-tools {display:none!important;}
 }
 
-/* Keep only the four marked register actions. Obsidian may wrap icons or
-   use a different ribbon container depending on version/theme. */
-body.csr-dedicated-workspace :is(.side-dock-actions,.ribbon-actions,.csr-ribbon-group) :is(.clickable-icon,.side-dock-ribbon-action):not(.csr-ribbon-action):not(.csr-ribbon-action *):not(:has(.csr-ribbon-action)),
-body.csr-dedicated-workspace .workspace-ribbon .side-dock-ribbon-action:not(.csr-ribbon-action):not(:has(.csr-ribbon-action)),
-body.csr-dedicated-workspace .side-dock-ribbon-action:not(.csr-ribbon-action):not(:has(.csr-ribbon-action)) {
- display:none!important;
-}
-
 /* Reusable member picker with a bounded, scrollable grid. The popover uses
    the native top layer where available, otherwise stays in the form flow. */
 .csr-grid-picker {display:block;position:relative;width:min(100%,330px);min-width:180px;}
@@ -237,6 +222,7 @@ body.csr-dedicated-workspace .side-dock-ribbon-action:not(.csr-ribbon-action):no
 .csr-picker-row:hover,.csr-picker-row.is-highlighted {background:var(--background-modifier-hover);}
 .csr-picker-panel .csr-picker-status {padding:6px 10px;border-top:1px solid var(--background-modifier-border);color:var(--text-muted);font-size:var(--font-ui-smaller);}
 .csr-journal-controls .csr-grid-picker {width:220px;flex:0 1 220px;}
+/* Native ribbon actions are explicitly marked by the plugin, not inferred by CSS. */
 body.csr-dedicated-workspace .csr-native-ribbon-action {display:none!important;}
 
 /* Semantic numeric columns share one alignment rule, including headers. */

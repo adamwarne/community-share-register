@@ -26,6 +26,14 @@ The journal is authoritative for capital and holding projections. Monetary quant
 ## Privacy
 The register stays on the local filesystem unless the user uses external sync, backup, or export. No network request, account, advertising or usage analytics is implemented. Selected organisation documents may be opened in another application; only open trusted documents. CSV exports are plaintext and include personal data. Temporary inspection PIN is not an authentication boundary and is not persisted. Protected file controls are reversible UI guardrails; a user with filesystem access can still inspect or modify records. Secure the computer, vault and backup destinations using appropriate device encryption and access controls.
 
+## Filesystem access boundary
+
+- Register reads and writes use Obsidian's vault APIs. Markdown enumeration identifies files within the reserved folders; unrelated file contents are not read, except the explicitly offered default Welcome.md cleanup. Initial onboarding checks whether the vault is populated without reading unrelated notes.
+- Node filesystem access supports explicit desktop Save As for CSV and backups, and user-selected backup inspection/restore. It checks the destination directory and archive paths, does not silently overwrite backups, and rejects linked CSV overwrite targets. The most recent export directory is remembered locally. No background filesystem crawl, network transfer or external service is implemented.
+- The independent command-line recovery utility is separate from the installed plugin. Desktop filesystem permissions still apply; redaction and file protection are UI guardrails, not a sandbox.
+
+CSS uses plugin-prefixed classes and opt-in dedicated workspace selectors. Remaining scoped host overrides and relational selectors support the native Obsidian layout, protected-file display and redacted inspection; changing them wholesale risks regressions across themes.
+
 ## Rulebook and statutory scope
 The product is intended to assist volunteer committees, not certify compliance. Compare it against the society's own registered rules and the applicable requirements. In particular, [section 30 of the Co-operative and Community Benefit Societies Act 2014](https://www.legislation.gov.uk/ukpga/2014/14/section/30) identifies register particulars, including where notified a formal electronic notice address and its purposes, and other property interests. The simplified UI does not collect new separate electronic-notice designations; legacy values are retained. Other property beyond supported share/loan-conversion workflows is not a complete register of all loans or deposits. Maintain any additional required particulars under an appropriate supplementary process until those workflows are available. Check that privacy and inspection methods meet the society's obligations. Retention review is not automatic deletion.
 

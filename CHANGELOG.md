@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 — community review remediation
+
+- Reproducible dependency-free build, lockfile and GitHub build provenance.
+- Release assets limited to the three Obsidian plugin files.
+- CSV overwrite checks reject symbolic links, hard links and changed destinations.
+- Simplified dedicated ribbon selectors and removed unnecessary column-gap syntax; retained scoped host overrides for compatibility.
+- Documented the local filesystem access boundary.
+
 ## 0.6.0 — initial public release candidate
 
 - Prepare the initial public release under the MIT licence, with author and copyright attribution.

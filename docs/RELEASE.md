@@ -1,11 +1,11 @@
-# Release process — candidate, not yet submitted
+# Release process — community review
 
 ## Local checks
 1. Review the exact candidate source, run npm run check and npm test.
 2. Use a copy of an existing vault and a fresh vault on macOS; also test Windows and Linux desktop before asserting support. Use the checklist below.
 3. Author and copyright holder Adam Warne and MIT licence confirmed; root LICENSE included. The proposed plugin ID was not found in the published community-plugins.json index on 25-Dec-2026; final uniqueness validation occurs at submission. Enable GitHub private vulnerability reporting before opening the repository to users. No personal/production data in repository.
 4. Create a public GitHub repository named community-share-register (proposed), commit source, docs, approved licence and manifest to its default branch. Check CI. Do not upload entire workspace, vault, test output with personal data or historical experimental archives.
-5. Tag the exact manifest version **0.6.0** (or increment if changed); attach main.js, manifest.json and styles.css individually as release assets. The installation ZIP is an optional convenience, not the submission mechanism. Attach recover-backup.cjs and README-backup.md as optional independent recovery assets. Ensure default branch manifest and release assets match byte-for-byte.
+5. Run the Release workflow on the default branch after green CI. It validates the manifest version, runs tests, builds the three plugin assets, attests their provenance, and creates the matching GitHub release. The independent recovery utility remains in the repository rather than the release assets.
 6. Sign in at https://community.obsidian.md, link GitHub, submit the repository, address automated review feedback, then approve listing/publication. New fixes require a new version and matching release. Do not publish until the maintainer agrees.
 
 Official instructions: https://docs.obsidian.md/plugins/releasing/submit-plugin ; https://docs.obsidian.md/community-directory/submission-requirements-for-plugins .
