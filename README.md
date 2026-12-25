@@ -38,6 +38,6 @@ CSV import, AirRegister migration, configurable society rules, interest distribu
 
 ## Development
 
-The readable JavaScript in this repository is the actual plugin source and install artifact; no bundler is required. See [Contributing](CONTRIBUTING.md) and [release process](docs/RELEASE.md). Run `npm run check` and `npm test` with Node.js 18 or newer and the system `unzip` command. The tests simulate Obsidian APIs and exercise real local ZIP/crypto/file operations; they do not replace desktop testing.
+The readable JavaScript in this repository is the actual plugin source and install artifact; no bundler is required. See [Contributing](CONTRIBUTING.md) and [release process](docs/RELEASE.md). Run `npm run check` and `npm test` with Node.js 18 or newer and Python 3 (`python3` on macOS/Linux; `python` on Windows). The tests simulate Obsidian APIs and exercise real local ZIP/crypto/file operations; they do not replace desktop testing.
 
 Licensed under the [MIT License](LICENSE). Copyright © 2026 Adam Warne. An independent community plugin, not affiliated with or endorsed by Obsidian.
