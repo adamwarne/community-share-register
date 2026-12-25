@@ -1,0 +1,477 @@
+/* Copyright (c) 2026 Adam Warne — MIT License. See LICENSE and main.js. */
+.csr-root {padding: 18px;}
+.csr-tools {display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0;}
+.csr-tools input {min-width:180px;flex:1;}
+.csr-muted {color:var(--text-muted);font-size:var(--font-ui-small);}
+.csr-table-wrap {overflow-x:auto;}
+.csr-table {width:100%;border-collapse:collapse;}
+.csr-table th,.csr-table td {padding:10px;text-align:left;border-bottom:1px solid var(--background-modifier-border);vertical-align:top;}
+.csr-error {color:var(--text-error);}
+.csr-tools { flex-wrap:wrap; margin:12px 0; }
+.csr-table td button { margin: 2px 4px 2px 0; }
+.csr-ok {color:var(--text-success);}
+.csr-root h3 {margin-top:1.4em;}
+/* Only shareholder notes containing the interactive card. Source editing remains native. */
+.markdown-preview-view:has(.csr-member-card) .metadata-container,
+.markdown-preview-view:has(.csr-member-card) .inline-title,
+.markdown-preview-view:has(.csr-member-card) .csr-legacy-boilerplate { display:none !important; }
+.csr-member-card { padding:0; }
+.csr-member-card h1 { margin-top:0; }
+.csr-member-meta { padding-bottom:1.2em; border-bottom:1px solid var(--background-modifier-border); }
+.csr-member-meta h4 { margin:0 0 .6em; }
+.csr-meta-row { display:grid; grid-template-columns:minmax(110px, 10em) minmax(0,1fr); gap:.8em; padding:.23em 0; overflow-wrap:anywhere; }
+.csr-section-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.65em; margin-top:1.5em; margin-bottom:.6em; }
+.csr-section-heading h2 { margin:0; }
+.csr-member-card button { font-size:var(--font-ui-small); }
+.csr-address { white-space:pre-line; }
+.csr-member-card .csr-table { margin:0; }
+.csr-member-card .csr-table th,.csr-member-card .csr-table td { padding:.45em .65em; }
+
+.csr-member-card .csr-table tbody tr:last-child { font-weight:var(--font-semibold,600); }
+.csr-activity-row { display:grid; grid-template-columns:minmax(95px, 8em) minmax(0,1fr); gap:.7em; padding:.35em 0; }
+/* Scope width to journal reading panes only. */
+.markdown-preview-view:has(.csr-journal-card) { --file-line-width:100%; }
+.markdown-preview-view:has(.csr-journal-card) .markdown-preview-sizer { max-width:none !important; width:100% !important; }
+.markdown-preview-view:has(.csr-journal-card) .markdown-preview-sizer > div { max-width:none !important; }
+.markdown-preview-view:has(.csr-journal-card) .metadata-container,
+.markdown-preview-view:has(.csr-journal-card) .inline-title,
+.markdown-preview-view:has(.csr-journal-card) .csr-journal-original-heading {display:none !important;}
+/* Keep tranche notes at their native width; wide tables scroll within the note. */
+.markdown-preview-view:has(.csr-tranche-card) .inline-title {display:none !important;}
+.csr-journal-card,.csr-tranche-card {min-width:0;width:100%;}
+.csr-journal-controls {gap:.6em;}
+.csr-journal-controls input[type=date] {min-width:0;width:auto;}
+.csr-date-filter {display:flex;align-items:center;gap:.3em;font-size:var(--font-ui-small);}
+.csr-journal-page {font-size:var(--font-ui-small);}
+.csr-journal-page button {font-size:var(--font-ui-small);}
+.csr-journal-table {min-width:720px;}
+.csr-journal-table th,.csr-journal-table td {padding:.55em .7em;}
+.csr-journal-table th {white-space:nowrap;}
+
+.csr-journal-table td:nth-child(2),.csr-journal-table td:nth-child(3) {white-space:nowrap;}
+.csr-journal-detail td {background:var(--background-secondary);overflow-wrap:anywhere;}
+.csr-journal-table a {cursor:pointer;}
+/* Tranche summary: native note width and no duplicated raw properties. */
+.markdown-preview-view:has(.csr-tranche-card) .metadata-container {display:none !important;}
+.csr-tranche-card h1 {margin-top:0;}
+.csr-tranche-stats {display:flex;flex-wrap:wrap;align-items:flex-start;gap:1em 1.25em;margin:.8em 0;}
+.csr-tranche-stat {flex:1 0 auto;}
+.csr-tranche-stat-label,.csr-tranche-stat-value {white-space:nowrap;}
+.csr-tranche-stat-value {font-size:1.5em;font-weight:var(--font-semibold,600);font-variant-numeric:tabular-nums;}
+.csr-tranche-status {display:flex;align-items:center;gap:.7em;flex-wrap:wrap;margin:.7em 0;}
+.csr-tranche-card button {font-size:var(--font-ui-small);}
+.csr-tranche-card .csr-table {margin:.4em 0;}
+.csr-tranche-card .csr-table th,.csr-tranche-card .csr-table td {padding:.45em .65em;}
+.csr-tranche-numeric th:nth-child(n+2),.csr-tranche-numeric td:nth-child(n+2),.csr-tranche-recent th:last-child,.csr-tranche-recent td:last-child {text-align:right;font-variant-numeric:tabular-nums;}
+.csr-tranche-numeric tbody tr:last-child {font-weight:var(--font-semibold,600);}
+/* Register shell: independent navigation, scrolling content, persistent actions. */
+.csr-root {display:flex;flex-direction:column;height:100%;min-height:0;box-sizing:border-box;overflow:hidden!important;padding:0;}
+.csr-page-header {flex:none;padding:18px 20px 0;}
+.csr-page-header h2 {margin:0 0 18px;}
+.csr-nav {display:flex;gap:22px;flex-wrap:wrap;align-items:stretch;border-bottom:1px solid var(--background-modifier-border);}
+.csr-root .csr-nav button {background:transparent;box-shadow:none;border:0;border-radius:0;border-bottom:2px solid transparent;padding:8px 2px 11px;height:auto;color:var(--text-muted);font-weight:500;cursor:pointer;}
+.csr-root .csr-nav button:hover {color:var(--text-normal);background:var(--background-modifier-hover);}
+.csr-root .csr-nav button.is-selected {border-bottom-color:var(--text-muted);color:var(--text-normal);font-weight:600;}
+.csr-page-body {flex:1 1 auto;min-height:0;overflow:auto;padding:12px 20px 20px;}
+.csr-action-bar {flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--background-modifier-border);background:var(--background-secondary);padding:12px 20px;}
+.csr-page-actions {display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-left:auto;}
+.csr-primary {background:#52675d!important;color:#fff!important;box-shadow:none!important;font-weight:600;}
+.csr-primary:hover {background:#40574b!important;}
+.theme-dark .csr-primary {background:#627c6d!important;color:#fff!important;}
+.theme-dark .csr-primary:hover {background:#526b5c!important;}
+.csr-root .csr-record-menu {font-size:1.25em;line-height:1;min-width:32px;background:transparent;box-shadow:none;}
+.csr-root .csr-record-menu:hover {background:var(--background-modifier-hover);}
+.csr-root .csr-table a {color:var(--link-color);cursor:pointer;text-decoration:var(--link-decoration);}
+.csr-root .csr-member-search {margin:0 0 12px;}
+.csr-root .csr-table td,.csr-root .csr-table th {padding:10px 12px;}
+.csr-root .csr-table td:last-child {white-space:nowrap;}
+/* Main transaction blotter: compact business columns, pagination below. */
+.csr-root .csr-journal-table {min-width:600px;}
+.csr-root .csr-journal-table .csr-journal-qty {text-align:right;font-variant-numeric:tabular-nums;}
+
+.csr-root .csr-journal-table td:nth-child(2),.csr-root .csr-journal-table td:nth-child(3) {white-space:normal;}
+.csr-root .csr-journal-page {margin-top:12px;}
+.csr-root .csr-journal-table td:last-child button {background:transparent;box-shadow:none;min-width:30px;}
+.csr-register-stats {display:flex;flex-wrap:wrap;gap:16px 36px;margin:8px 0 20px;}
+.csr-stat-value {font-size:1.45em;font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px;}
+.csr-member-totals :is(th,td):nth-child(4),.csr-member-totals :is(th,td):nth-child(5),.csr-tranche-totals :is(th,td):nth-child(n+2):nth-child(-n+7) {text-align:right;font-variant-numeric:tabular-nums;}
+.csr-member-totals tbody tr:last-child,.csr-tranche-totals tbody tr:last-child {font-weight:600;border-top:1px solid var(--background-modifier-border);}
+.csr-member-card .csr-record-menu {font-size:1.25em;line-height:1;min-width:32px;background:transparent;box-shadow:none;}
+.csr-member-card .csr-record-menu:hover {background:var(--background-modifier-hover);}
+/* Quiet document-level actions, distinct from page-level primary buttons. */
+.csr-section-action {display:inline-flex;align-items:center;gap:5px;background:transparent!important;box-shadow:none!important;border:0;border-radius:4px;padding:4px 7px;height:auto;min-height:26px;color:var(--text-muted);font-size:var(--font-ui-small);font-weight:500;white-space:nowrap;cursor:pointer;}
+.csr-section-action:hover {background:var(--background-modifier-hover)!important;color:var(--text-normal);}
+.csr-section-action:focus-visible {outline:2px solid var(--interactive-accent);outline-offset:2px;}
+.csr-action-icon {display:inline-flex;align-items:center;}
+.csr-action-icon svg {width:14px;height:14px;}
+.csr-member-card .csr-holdings-table :is(th,td):last-child {width:1%;padding:3px 5px;text-align:center;white-space:nowrap;vertical-align:middle;}
+.csr-member-card .csr-holdings-table .csr-record-menu {min-width:26px;width:26px;height:26px;margin:0;padding:0;}
+.csr-journal-card .csr-journal-table td:last-child button {background:transparent;box-shadow:none;min-width:28px;}
+.csr-journal-card .csr-journal-table td:last-child button:hover {background:var(--background-modifier-hover);}
+.csr-empty-representative {font-style:italic;color:var(--text-muted);}
+.csr-member-card .csr-lot-toggle {display:inline-flex;align-items:center;justify-content:center;width:20px;height:22px;padding:0;margin-right:5px;background:transparent;box-shadow:none;color:var(--text-muted);vertical-align:middle;}
+.csr-member-card .csr-lot-toggle:hover {background:var(--background-modifier-hover);}
+.csr-member-card .csr-holdings-table > tbody > .csr-lot-detail > td {width:auto;white-space:normal;text-align:left;padding:10px;background:var(--background-secondary);}
+.csr-member-card .csr-lot-table :is(th,td):last-child {width:auto;}
+
+/* Native editing controls only, scoped to managed note panes. */
+.csr-protected-document .view-header .view-action:is([aria-label="Edit" i],[aria-label="Editing view" i],[aria-label="Switch to editing view" i],[aria-label="Source mode" i],[aria-label="Live Preview" i]),
+.csr-protected-document .view-header .view-action:has(svg:is(.lucide-edit-3,.lucide-pencil-line)),
+body.csr-protected-active .status-bar-item.plugin-editor-status {display:none!important;}
+.csr-correction-preview {padding:12px;margin:8px 0;border:1px solid var(--background-modifier-border);border-radius:6px;color:var(--text-normal);background:var(--background-secondary);}
+.csr-nomination-actions {display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+
+/* Compact contact forms; other register modals retain their existing layout. */
+.modal.csr-contact-modal {width:min(620px,calc(100vw - 32px));max-width:calc(100vw - 32px);}
+.csr-contact-form {padding-top:4px;}
+.csr-contact-form .csr-contact-field {display:grid;grid-template-columns:minmax(125px, 36%) minmax(0,1fr);column-gap:16px;align-items:center;padding:5px 0;border:0;}
+.csr-contact-form .csr-contact-field .setting-item-info {min-width:0;margin:0;}
+.csr-contact-form .csr-contact-field .setting-item-name {font-size:var(--font-ui-small);line-height:1.35;}
+.csr-contact-form .csr-contact-field .setting-item-control {min-width:0;display:flex;justify-content:flex-start;gap:8px;}
+.csr-contact-form .csr-contact-field :is(input:not([type=radio]),select,textarea) {width:100%;min-width:0;max-width:100%;box-sizing:border-box;}
+.csr-contact-form .csr-field-address_line_1,.csr-contact-form .csr-field-email,.csr-contact-form .csr-field-member_since {margin-top:10px;}
+.csr-contact-form .csr-field-postal_code .setting-item-control input {max-width:170px;}
+.csr-contact-form .csr-field-phone .setting-item-control input {max-width:230px;}
+.csr-contact-form .csr-radio-group {display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;}
+.csr-contact-form .csr-radio-option {display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:var(--font-ui-small);cursor:pointer;}
+.csr-contact-form .csr-radio-option input {margin:0;flex:none;}
+.csr-contact-form .csr-member-picker {display:flex;flex-direction:column;gap:6px;width:100%;min-width:0;}
+.csr-contact-form .csr-member-picker select {text-overflow:ellipsis;}
+.csr-contact-form .csr-picker-status {font-size:var(--font-ui-smaller);color:var(--text-muted);}
+.csr-contact-form .csr-picker-status:empty {display:none;}
+.csr-contact-form .csr-contact-preview {font-size:var(--font-ui-small);color:var(--text-muted);padding:6px 0 2px;line-height:1.4;}
+.csr-contact-form > .csr-error:empty {display:none;}
+.csr-contact-form .csr-contact-actions {border-top:1px solid var(--background-modifier-border);margin-top:14px;padding:12px 0 0;justify-content:flex-end;}
+.csr-contact-form .csr-contact-actions .setting-item-info {display:none;}
+@media (max-width:480px) {
+ .csr-contact-form .csr-contact-field {grid-template-columns:minmax(0,1fr);gap:4px;}
+ .csr-contact-form .csr-field-mode {margin-bottom:6px;}
+}
+
+/* Managed document navigation and compact spacing; ordinary notes are untouched. */
+.csr-breadcrumbs {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:var(--font-ui-small);line-height:1.45;color:var(--text-muted);margin:0 0 12px;}
+.csr-breadcrumbs a {color:var(--text-muted);text-decoration:none;}
+.csr-breadcrumbs a:hover,.csr-breadcrumbs a:focus-visible {color:var(--text-normal);text-decoration:underline;}
+.csr-crumb-separator {color:var(--text-faint);}
+.csr-crumb-current {color:var(--text-normal);overflow-wrap:anywhere;}
+.markdown-preview-view.is-readable-line-width:has(:is(.csr-member-card,.csr-tranche-card)) {--file-line-width:880px;}
+.markdown-preview-view.is-readable-line-width:has(:is(.csr-member-card,.csr-tranche-card)) .markdown-preview-sizer {max-width:min(100%,880px)!important;}
+:is(.csr-member-card,.csr-tranche-card,.csr-journal-card) h1 {margin:0 0 .65em;}
+:is(.csr-member-card,.csr-tranche-card) .csr-member-meta {padding-bottom:.7em;}
+:is(.csr-member-card,.csr-tranche-card) .csr-member-meta h4 {margin:0 0 .35em;}
+:is(.csr-member-card,.csr-tranche-card) .csr-section-heading {margin-top:1.05em;margin-bottom:.4em;gap:.4em;}
+:is(.csr-member-card,.csr-tranche-card) .csr-meta-row {padding:.14em 0;gap:.65em;}
+.csr-member-card .csr-activity-row {grid-template-columns:minmax(88px,6.5em) minmax(0,1fr);gap:.7em;padding:.25em 0;line-height:1.5;}
+.csr-activity-date {white-space:nowrap;}
+.csr-activity-content {min-width:0;overflow-wrap:anywhere;}
+.csr-activity-txn {font-size:var(--font-ui-small);white-space:nowrap;}
+.csr-empty-section {margin:.3em 0 .55em!important;}
+.csr-root .csr-page-header {padding:14px 20px 0;}
+.csr-root .csr-page-header h2 {margin:0 0 10px;}
+.csr-root .csr-nav button {padding:7px 2px 9px;}
+.csr-root .csr-page-body {padding-top:10px;}
+.csr-root .csr-table :is(th,td) {padding:8px 12px;}
+
+/* Dedicated mode hides only other actions in the left ribbon, not the native
+   sidebar toggle, vault controls, settings dialog or underlying commands.
+   Guard against changed theme/Obsidian DOM: do not hide if no marked icon exists. */
+body.csr-dedicated-workspace .workspace-ribbon.mod-left .side-dock-actions:has(> .csr-ribbon-action) > :is(.clickable-icon,.side-dock-ribbon-action):not(.csr-ribbon-action) {
+  display:none!important;
+}
+
+/* Redacted inspection: a native modal dialog isolates the visible controls.
+   The vault and app memory are still accessible outside this UI safeguard. */
+.csr-redacted-dialog {color:var(--text-normal);background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:12px;padding:0;width:min(460px,calc(100vw - 40px));max-width:none;max-height:calc(100vh - 40px);box-shadow:var(--shadow-lg);font-family:var(--font-interface);}
+.csr-redacted-dialog::backdrop {background:rgba(0,0,0,.42);}
+.csr-redaction-setup {padding:24px;}
+.csr-redaction-setup h2,.csr-redaction-header h2 {margin:0 0 8px;}
+.csr-redaction-field {display:flex;flex-direction:column;gap:6px;margin:14px 0;}
+.csr-redaction-field input {width:100%;box-sizing:border-box;}
+.csr-redaction-buttons {display:flex;gap:8px;justify-content:flex-end;margin-top:14px;}
+.csr-redacted-dialog.csr-redaction-full {position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;display:flex;flex-direction:column;box-sizing:border-box;box-shadow:none;}
+.csr-redaction-header {padding:20px 24px 14px;display:flex;justify-content:space-between;gap:16px;align-items:center;border-bottom:1px solid var(--background-modifier-border);}
+.csr-redaction-banner {display:inline-block;font-size:var(--font-ui-small);color:var(--text-muted);font-weight:500;}
+.csr-redaction-body {padding:12px 24px 24px;overflow:auto;min-height:0;flex:1;}
+.csr-redaction-body h3 {margin:0 0 8px;font-size:var(--font-ui-medium);}
+.csr-redaction-body .csr-muted {margin:8px 0;}
+.csr-redacted-table {margin-top:8px;min-width:1000px;font-size:var(--font-ui-small);}
+.csr-redacted-table :is(th,td) {padding:8px 10px;}
+.csr-redacted-table th:nth-child(n+6) {white-space:nowrap;}
+.csr-redaction-label {display:inline-block;font-size:var(--font-ui-smaller);font-weight:500;letter-spacing:.035em;color:var(--text-muted);background:var(--background-secondary);padding:2px 5px;border-radius:3px;white-space:nowrap;}
+.csr-redaction-unlock {padding:12px 24px;border-bottom:1px solid var(--background-modifier-border);background:var(--background-secondary);}
+.csr-redaction-unlock .csr-redaction-field {max-width:280px;}
+.csr-redaction-unlock[hidden] {display:none!important;}
+body.csr-redacted-active > :not(.csr-redacted-dialog) {visibility:hidden!important;}
+@media print {
+ body.csr-redacted-active > :not(.csr-redacted-dialog) {display:none!important;}
+ .csr-redacted-dialog.csr-redaction-full {position:static;height:auto;overflow:visible;display:block;}
+ .csr-redaction-body {overflow:visible;}
+ .csr-redaction-exit,.csr-redaction-unlock,.csr-redaction-body .csr-tools {display:none!important;}
+}
+
+/* Keep only the four marked register actions. Obsidian may wrap icons or
+   use a different ribbon container depending on version/theme. */
+body.csr-dedicated-workspace :is(.side-dock-actions,.ribbon-actions,.csr-ribbon-group) :is(.clickable-icon,.side-dock-ribbon-action):not(.csr-ribbon-action):not(.csr-ribbon-action *):not(:has(.csr-ribbon-action)),
+body.csr-dedicated-workspace .workspace-ribbon .side-dock-ribbon-action:not(.csr-ribbon-action):not(:has(.csr-ribbon-action)),
+body.csr-dedicated-workspace .side-dock-ribbon-action:not(.csr-ribbon-action):not(:has(.csr-ribbon-action)) {
+ display:none!important;
+}
+
+/* Reusable member picker with a bounded, scrollable grid. The popover uses
+   the native top layer where available, otherwise stays in the form flow. */
+.csr-grid-picker {display:block;position:relative;width:min(100%,330px);min-width:180px;}
+.csr-contact-form .csr-grid-picker {width:100%;}
+.csr-picker-anchor {display:flex;position:relative;width:100%;align-items:center;}
+.csr-picker-anchor input {flex:1;width:100%;min-width:0!important;padding-right:30px!important;text-overflow:ellipsis;box-sizing:border-box;}
+.csr-picker-anchor .csr-picker-toggle {position:absolute;right:3px;top:50%;transform:translateY(-50%);padding:0 5px;height:24px;background:transparent;box-shadow:none;color:var(--text-muted);}
+.csr-picker-panel {color:var(--text-normal);background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:6px;box-shadow:var(--shadow-s);padding:0;margin:4px 0 0;min-width:0;overflow:hidden;box-sizing:border-box;z-index:100;}
+.csr-picker-panel[hidden] {display:none!important;}
+.csr-picker-panel[popover] {position:fixed;inset:auto;margin:0;max-width:calc(100vw - 24px);}
+.csr-picker-scroll {max-height:250px;overflow:auto;overscroll-behavior:contain;}
+.csr-picker-grid {width:100%;border-collapse:separate;border-spacing:0;font-size:var(--font-ui-small);line-height:1.35;table-layout:auto;}
+.csr-picker-grid th {position:sticky;top:0;background:var(--background-secondary);z-index:1;color:var(--text-muted);font-weight:500;}
+.csr-picker-grid :is(th,td) {text-align:left;padding:6px 10px;border-bottom:1px solid var(--background-modifier-border);}
+.csr-picker-grid td:first-child {overflow-wrap:anywhere;}
+.csr-picker-grid td:nth-child(n+2),.csr-picker-grid th:nth-child(n+2) {white-space:nowrap;}
+.csr-picker-row {cursor:pointer;}
+.csr-picker-row:hover,.csr-picker-row.is-highlighted {background:var(--background-modifier-hover);}
+.csr-picker-panel .csr-picker-status {padding:6px 10px;border-top:1px solid var(--background-modifier-border);color:var(--text-muted);font-size:var(--font-ui-smaller);}
+.csr-journal-controls .csr-grid-picker {width:220px;flex:0 1 220px;}
+body.csr-dedicated-workspace .csr-native-ribbon-action {display:none!important;}
+
+/* Semantic numeric columns share one alignment rule, including headers. */
+.csr-table :is(th,td).csr-number {text-align:right!important;font-variant-numeric:tabular-nums;}
+.csr-table th.csr-number {white-space:nowrap;}
+.csr-contact-form .csr-fill-action {padding:0!important;border:0;min-height:0;}
+.csr-contact-form .csr-fill-action .setting-item-control {justify-content:flex-end;}
+.csr-contact-form .csr-fill-action .csr-section-action {font-size:var(--font-ui-small);padding:4px 0;}
+.csr-same-address {margin:5px 0 3px;color:var(--text-muted);}
+.csr-export-path {width:100%;box-sizing:border-box;margin:8px 0 12px;}
+/* Dedicated mode keeps native controls available when switched off. */
+body.csr-dedicated-workspace .workspace-tab-header-tab-list,
+body.csr-dedicated-workspace .sidebar-toggle-button,
+body.csr-dedicated-workspace .workspace .clickable-icon:is([aria-label="Toggle left sidebar" i],[aria-label="Expand left sidebar" i],[aria-label="Collapse left sidebar" i],[aria-label="Toggle right sidebar" i],[aria-label="Expand right sidebar" i],[aria-label="Collapse right sidebar" i]),
+body.csr-dedicated-workspace .view-header .view-action:is([aria-label="More options" i],[aria-label="More actions" i]),
+body.csr-dedicated-workspace .view-header .view-actions .view-action:has(svg:is(.lucide-more-horizontal,.lucide-ellipsis,.lucide-more-vertical)) {display:none!important;}
+/* Reconciliation is the only status item in dedicated mode. */
+.csr-reconciliation-status {display:none!important;}
+body.csr-dedicated-workspace:not(.csr-redacted-active) .status-bar .csr-reconciliation-status {display:flex!important;align-items:center;justify-content:flex-end;gap:7px;margin-left:auto;padding-inline:7px 0;cursor:pointer;background:transparent;border:0;color:var(--text-muted);white-space:nowrap;}
+body.csr-dedicated-workspace .status-bar {justify-content:flex-end;}
+.csr-status-dot {display:block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--text-faint);}
+.csr-reconciliation-status[data-state="ok"] .csr-status-dot {background:var(--text-success,#3a9b55);}
+.csr-reconciliation-status[data-state="error"] .csr-status-dot {background:var(--text-error,#c83e3e);}
+.csr-reconciliation-status:focus-visible {outline:2px solid var(--interactive-accent);outline-offset:1px;}
+
+/* Member list: dense rows, soft full-row rollover, preserved action button. */
+.csr-root .csr-member-totals tbody > tr.csr-member-row {cursor:pointer;}
+.csr-root .csr-member-totals tbody > tr.csr-member-row > td {padding-block:5px;vertical-align:middle;}
+.csr-root .csr-member-totals tbody > tr.csr-member-row:hover > td,
+.csr-root .csr-member-totals tbody > tr.csr-member-row:focus-within > td {background-color:var(--background-modifier-hover);}
+.csr-root .csr-member-totals .csr-record-id {font-size:.76em;line-height:1.2;color:var(--text-muted);overflow-wrap:anywhere;}
+.csr-root .csr-member-totals .csr-record-menu {height:24px;min-height:24px;margin:0;padding-block:0;}
+
+/* Membership lifecycle */
+.csr-root .csr-member-search {display:flex;align-items:center;gap:12px;}
+.csr-root .csr-member-search input {flex:1;min-width:0;}
+.csr-root .csr-member-search select {flex:0 0 auto;max-width:45%;}
+
+/* A consistent home-first ribbon, even when Obsidian remembers an old order. */
+body.csr-dedicated-workspace .csr-ribbon-users {order:0!important;}
+body.csr-dedicated-workspace .csr-ribbon-eye-off {order:1!important;}
+body.csr-dedicated-workspace .csr-ribbon-palette {order:2!important;}
+body.csr-dedicated-workspace .csr-ribbon-settings {order:3!important;}
+/* Operational exceptions are independent of three-way financial reconciliation. */
+:is(.csr-disposal-status,.csr-membership-status) {display:none!important;}
+body.csr-dedicated-workspace .status-bar > :not(.csr-reconciliation-status,.csr-disposal-status,.csr-membership-status) {display:none!important;}
+body.csr-dedicated-workspace:not(.csr-redacted-active) .status-bar :is(.csr-disposal-status,.csr-membership-status)[data-pending="true"] {display:flex!important;align-items:center;gap:7px;order:0;margin-left:0;padding-inline:7px 10px;cursor:pointer;background:transparent;border:0;color:var(--text-muted);white-space:nowrap;}
+body.csr-dedicated-workspace:not(.csr-redacted-active) .status-bar .csr-reconciliation-status {order:1;margin-left:0;}
+:is(.csr-disposal-status,.csr-membership-status) .csr-status-dot {background:#c58b29;}
+:is(.csr-disposal-status,.csr-membership-status):focus-visible {outline:2px solid var(--interactive-accent);outline-offset:1px;}
+.csr-disposal-heading {color:var(--text-muted);}
+
+/* Member editor: compact, stacked labels with clear, quiet section breaks. */
+.modal.csr-member-modal {width:min(580px,calc(100vw - 32px));max-width:calc(100vw - 32px);}
+.csr-member-form {padding-top:10px;}
+.csr-member-form .csr-member-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;}
+.csr-member-form .csr-member-grid > .setting-item.csr-contact-field {
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;
+ padding:0!important;margin:0!important;border:0!important;min-width:0;min-height:0!important;
+}
+.csr-member-form .csr-member-grid > .csr-form-wide {grid-column:1/-1;}
+.csr-member-form .csr-member-grid .setting-item-info {flex:0 0 auto!important;padding:0!important;margin:0!important;}
+.csr-member-form .csr-member-grid .setting-item-name {font-size:var(--font-ui-small);font-weight:500;line-height:1.3;color:var(--text-muted);}
+.csr-member-form .csr-member-grid .setting-item-control {flex:0 0 auto!important;padding:0!important;margin:0!important;min-width:0;justify-content:flex-start;}
+.csr-member-form .csr-member-grid .setting-item-control input:not([type=radio]) {height:34px;width:100%;max-width:none;border-radius:6px;}
+.csr-member-form .csr-member-grid .csr-field-postal_code input {max-width:180px!important;}
+.csr-member-form .csr-member-form-section {grid-column:1/-1;margin:5px 0 0;padding:12px 0 0;border-top:1px solid var(--background-modifier-border);color:var(--text-normal);font-size:var(--font-ui-small);font-weight:600;line-height:1.3;}
+.csr-member-form > .csr-contact-actions {margin-top:20px!important;padding:14px 0 0!important;}
+.csr-member-form .csr-contact-actions button {min-width:76px;}
+/* UK text entry with an explicit Monday-first calendar. */
+.csr-date-control {width:100%;min-width:0;max-width:280px;}
+.csr-date-input-wrap {display:flex;position:relative;align-items:center;width:100%;}
+.csr-date-input-wrap input.csr-date-input {flex:1;min-width:0;width:100%;padding-right:38px!important;box-sizing:border-box;font-variant-numeric:tabular-nums;}
+.csr-date-toggle {position:absolute;right:4px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:30px;height:28px;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;color:var(--text-muted);}
+.csr-date-toggle:hover {background:var(--background-modifier-hover)!important;color:var(--text-normal);}
+.csr-date-toggle svg {width:16px;height:16px;}
+.csr-calendar[hidden] {display:none!important;}
+.csr-calendar {padding:9px;margin-top:6px;border:1px solid var(--background-modifier-border);border-radius:8px;background:var(--background-primary);box-shadow:var(--shadow-s);width:100%;box-sizing:border-box;min-width:225px;}
+.csr-calendar-nav {display:flex;align-items:center;gap:4px;margin-bottom:8px;}
+.csr-calendar-nav select {width:auto!important;min-width:0!important;flex:1;font-size:var(--font-ui-smaller);padding:3px;}
+.csr-calendar-nav-button {width:24px;flex:0 0 24px;padding:0!important;background:transparent!important;box-shadow:none!important;}
+.csr-calendar-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;}
+.csr-calendar-weekday {font-size:var(--font-ui-smaller);color:var(--text-muted);padding:4px 0;}
+.csr-calendar-day {padding:0!important;min-width:0;height:27px;background:transparent!important;box-shadow:none!important;font-size:var(--font-ui-small);font-variant-numeric:tabular-nums;}
+.csr-calendar-day:hover {background:var(--background-modifier-hover)!important;}
+.csr-calendar-day.is-today {outline:1px solid var(--text-muted);outline-offset:-1px;}
+.csr-calendar-day.is-selected {background:var(--csr-accent,#50645a)!important;color:white!important;}
+.csr-calendar-footer {display:flex;justify-content:flex-end;margin-top:7px;}
+.csr-calendar-footer button {background:transparent;box-shadow:none;color:var(--text-muted);font-size:var(--font-ui-small);}
+@media(max-width:500px) {.csr-member-form .csr-member-grid {grid-template-columns:minmax(0,1fr);gap:10px;}.csr-member-form .csr-member-grid > * {grid-column:1/-1;}}
+
+/* The first row holds name and effective date; the representative sits beneath
+   the name, leaving a quiet space on the right for the calendar. */
+.csr-member-form .csr-member-grid {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);}
+.csr-member-form .csr-member-grid .csr-field-member_since {grid-column:2;}
+.csr-member-form .csr-member-grid .csr-field-representative {grid-column:1;}
+/* A date picker is an overlay, never a new row in the modal's layout. */
+.csr-date-control {position:relative;}
+.csr-calendar {position:absolute;top:calc(100% + 6px);right:0;margin:0;z-index:50;width:max(100%,250px);max-width:280px;overflow:auto;box-shadow:0 5px 20px rgba(0,0,0,.14);}
+.csr-calendar[data-up="true"] {top:auto;bottom:calc(100% + 6px);}
+.csr-calendar[popover] {position:fixed;inset:auto;margin:0;width:250px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);min-width:0;color:var(--text-normal);}
+@media(max-width:500px) {
+ .csr-member-form .csr-member-grid {grid-template-columns:minmax(0,1fr);}
+ .csr-member-form .csr-member-grid .csr-field-member_since,.csr-member-form .csr-member-grid .csr-field-representative {grid-column:1/-1;}
+}
+
+/* Stacked transaction and membership dialogues, with related short fields paired. */
+.modal.csr-transaction-modal {width:min(580px,calc(100vw - 32px));max-width:calc(100vw - 32px);}
+.csr-transaction-form .csr-transaction-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px 16px;padding-top:6px;}
+.csr-transaction-form .csr-transaction-grid > .setting-item.csr-contact-field {
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;
+ padding:0!important;margin:0!important;border:0!important;min-width:0;min-height:0!important;
+}
+.csr-transaction-form .csr-transaction-grid > .csr-form-wide {grid-column:1/-1;}
+/* Keep paired inputs aligned even when adjacent labels wrap. */
+.csr-transaction-form .csr-transaction-grid > :is(.csr-field-quantity,.csr-field-effective) {justify-content:space-between!important;}
+.csr-transaction-form .csr-transaction-grid .setting-item-info {flex:0 0 auto!important;padding:0!important;margin:0!important;}
+.csr-transaction-form .csr-transaction-grid .setting-item-name {font-size:var(--font-ui-small);font-weight:500;line-height:1.3;color:var(--text-muted);}
+.csr-transaction-form .csr-transaction-grid .setting-item-control {flex:0 0 auto!important;padding:0!important;margin:0!important;min-width:0;justify-content:flex-start;}
+.csr-transaction-form .csr-transaction-grid .setting-item-control :is(input:not([type=radio]),select,textarea) {min-height:34px;width:100%;max-width:none;border-radius:6px;}
+.csr-transaction-form .csr-transaction-grid .setting-item-control .csr-grid-picker {width:100%;max-width:none;}
+.csr-transaction-form .csr-transaction-grid .csr-date-input {width:100%;}
+.csr-transaction-form .csr-contact-preview {margin:12px 0 0;padding:8px 0 0;border:0;background:transparent;color:var(--text-muted);font-size:var(--font-ui-small);}
+.csr-transaction-form .csr-contact-actions {margin-top:14px;padding-top:12px;}
+.csr-transaction-form .csr-error {margin-top:8px;font-size:var(--font-ui-small);}
+.csr-transaction-form .csr-error:empty {display:none;}
+.csr-date-filter .csr-date-control {width:145px;min-width:145px;}
+.csr-date-filter .csr-date-input {font-size:var(--font-ui-small);}
+.csr-date-input[aria-invalid="true"] {border-color:var(--text-error);}
+@media(max-width:500px) {.csr-transaction-form .csr-transaction-grid {grid-template-columns:minmax(0,1fr);gap:10px;}.csr-transaction-form .csr-transaction-grid > * {grid-column:1/-1;}}
+
+/* Data management and backup dialogues */
+body.csr-dedicated-workspace .csr-ribbon-database{order:2!important;}
+body.csr-dedicated-workspace .csr-ribbon-palette{order:3!important;}
+body.csr-dedicated-workspace .csr-ribbon-settings{order:4!important;}
+.csr-data-row{display:flex;gap:24px;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--background-modifier-border);max-width:850px;}
+.csr-data-row h4{margin:0 0 5px;font-size:var(--font-ui-medium);}
+.csr-data-row p{margin:0;}
+.csr-data-row button{flex:none;}
+.csr-backup-modal .csr-backup-field{display:flex;flex-direction:column;gap:5px;margin:12px 0;}
+.csr-backup-field label{font-size:var(--font-ui-small);font-weight:500;color:var(--text-muted);}
+.csr-backup-field input:not([type=file]){width:100%;}
+.csr-backup-modal .csr-backup-field[hidden]{display:none;}
+.csr-backup-option{display:flex;align-items:center;gap:8px;margin:12px 0;}
+.csr-backup-info{display:flex;justify-content:space-between;padding:5px 0;}
+.csr-backup-preview h3{font-size:var(--font-ui-medium);}
+.csr-backup-preview:not(:empty){border-top:1px solid var(--background-modifier-border);margin-top:12px;}
+.csr-backup-modal .csr-contact-actions{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--background-modifier-border);padding-top:12px;margin-top:14px;}
+
+/* Administrative pages have their own heading, compact rows and no action bar. */
+.csr-root .csr-admin-header {padding-bottom:3px;}
+.csr-root .csr-admin-body {padding-top:3px;}
+.csr-admin-body .csr-data-row {max-width:550px;gap:16px;padding:12px 0;}
+.csr-admin-body .csr-data-row > div {min-width:0;overflow-wrap:anywhere;}
+.csr-admin-body .csr-data-row button {min-width:122px;}
+.csr-root .csr-action-bar[hidden] {display:none!important;}
+@media(max-width:460px){.csr-admin-body .csr-data-row{align-items:flex-start;flex-wrap:wrap;gap:8px;}.csr-admin-body .csr-data-row button{margin-left:auto;}}
+.csr-organisation-settings .setting-item-name {overflow-wrap:anywhere;}
+
+/* Member notes: dates and text stay separate from the system event history. */
+.markdown-preview-view:has(.csr-member-card) .csr-original-notes-heading {display:none!important;}
+.csr-note-row {display:grid;grid-template-columns:minmax(95px,8em) minmax(0,1fr) auto;gap:.7em;align-items:start;padding:.55em 0;border-bottom:1px solid var(--background-modifier-border);}
+.csr-note-row:last-child {border-bottom:0;}
+.csr-note-date {padding-top:.15em;}
+.csr-note-edited {font-size:var(--font-ui-smaller);margin-top:.2em;}
+.csr-note-text {white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;}
+.csr-note-modal .csr-note-form .csr-field-note {display:block;}
+.csr-note-modal .csr-note-form .csr-field-note .setting-item-info {margin-bottom:.45em;}
+.csr-note-modal .csr-note-form .csr-field-note .setting-item-control {width:100%;}
+.csr-note-modal textarea {width:100%!important;min-height:9em;resize:vertical;}
+/* Keep vault switching apart from the daily register controls. */
+body.csr-dedicated-workspace :is(.side-dock-actions,.ribbon-actions):has(> .csr-ribbon-arrow-left-right) {flex:1 1 auto;display:flex;flex-direction:column;min-height:0;}
+body.csr-dedicated-workspace .csr-ribbon-arrow-left-right {order:5!important;margin-top:auto!important;border-top:1px solid var(--background-modifier-border);padding-top:8px;}
+body.csr-redacted-active .csr-ribbon-arrow-left-right {display:none!important;}
+
+/* Invisible, short-lived anchor for Obsidian's existing Vault profile menu.
+   It is returned to its original sidebar immediately after the native click. */
+.csr-vault-menu-anchor {display:flex!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important;max-width:none!important;min-width:0!important;overflow:hidden!important;}
+.csr-vault-menu-anchor .workspace-drawer-vault-switcher {display:flex!important;flex:1 1 auto!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;min-width:0!important;}
+.csr-vault-menu-anchor .workspace-drawer-vault-actions {display:none!important;}
+
+
+/* Conditional controls must remain hidden even under theme display overrides. */
+.csr-contact-form .setting-item[hidden] {display:none!important;}
+
+/* Officer entry: identity/contact and role fields side by side. */
+.modal.csr-officer-modal {width:min(890px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);}
+.modal.csr-officer-edit-modal,.modal.csr-officer-role-modal {width:min(520px,calc(100vw - 32px));}
+.csr-officer-form {padding-top:6px;min-height:0;overflow-y:auto;}
+.csr-officer-columns {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start;}
+.csr-officer-contact-column {min-width:0;}
+.csr-officer-role-column {min-width:0;padding-left:24px;border-left:1px solid var(--background-modifier-border);}
+.csr-officer-form-heading {font-size:var(--font-ui-medium);font-weight:600;margin:0 0 12px;}
+.csr-officer-form .csr-officer-contact-column,.csr-officer-form .csr-officer-role-column,.csr-officer-form .csr-officer-single {display:flex;flex-direction:column;gap:10px;}
+.csr-officer-form .setting-item.csr-contact-field:not([hidden]) {display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;margin:0!important;padding:0!important;border:0!important;min-width:0;min-height:0!important;}
+.csr-officer-form .setting-item-info,.csr-officer-form .setting-item-control {padding:0!important;margin:0!important;min-width:0;flex:0 0 auto!important;}
+.csr-officer-form .setting-item-name {font-size:var(--font-ui-small);color:var(--text-muted);font-weight:500;}
+.csr-officer-form .setting-item-control {justify-content:flex-start;}
+.csr-officer-form .setting-item-control :is(input:not([type=radio]),select,textarea) {height:32px;min-height:32px;width:100%;max-width:100%;border-radius:6px;}
+.csr-officer-form .csr-field-postal_code input {max-width:170px;}
+.csr-officer-form .csr-date-control {max-width:none;}
+.csr-officer-form .csr-radio-group {gap:8px 14px;}
+.csr-officer-form .csr-contact-actions {margin-top:18px;padding-top:12px;}
+.csr-officer-form .csr-error:not(:empty) {margin-top:8px;font-size:var(--font-ui-small);}
+@media(max-width:650px) {
+ .csr-officer-columns {grid-template-columns:minmax(0,1fr);gap:18px;}
+ .csr-officer-role-column {padding:18px 0 0;border-left:0;border-top:1px solid var(--background-modifier-border);}
+}
+
+/* Officer detail: a reading-width record, without shareholder totals styling. */
+.csr-officer-detail {width:min(100%,860px);margin:0 auto;padding:12px 0 28px;min-width:0;}
+.csr-officer-detail .csr-officer-back {padding:3px 0;margin:0 0 12px;}
+.csr-officer-title {padding:0 0 20px;border-bottom:1px solid var(--background-modifier-border);}
+.csr-officer-title h1 {font-size:1.65em;line-height:1.25;margin:0 0 5px;font-weight:600;}
+.csr-officer-identity {line-height:1.45;}
+.csr-officer-contact-panel {padding:16px 0 20px;border-bottom:1px solid var(--background-modifier-border);}
+.csr-officer-detail .csr-section-heading {margin:0 0 12px;}
+.csr-officer-detail .csr-section-heading h2 {font-size:1.14em;font-weight:600;margin:0;}
+.csr-officer-contact-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;line-height:1.5;padding:2px 0;}
+.csr-officer-address,.csr-officer-comms {min-width:0;overflow-wrap:anywhere;}
+.csr-officer-label {font-weight:500;margin:0 0 3px;}
+.csr-officer-comms {display:flex;flex-direction:column;gap:12px;}
+.csr-officer-history {padding-top:18px;}
+.csr-officer-detail .csr-table.csr-officer-roles {margin:0;min-width:470px;}
+.csr-officer-detail .csr-officer-roles :is(th,td) {padding:8px 10px;vertical-align:middle;}
+.csr-officer-detail .csr-officer-roles th {font-size:var(--font-ui-small);color:var(--text-muted);font-weight:600;}
+.csr-officer-detail .csr-officer-roles td {font-weight:400;}
+.csr-officer-detail .csr-officer-roles :is(th,td):first-child {padding-left:0;}
+.csr-officer-detail .csr-officer-roles :is(th,td):nth-child(2),.csr-officer-detail .csr-officer-roles :is(th,td):nth-child(3) {white-space:nowrap;font-variant-numeric:tabular-nums;}
+.csr-officer-detail .csr-officer-roles :is(th,td):last-child {width:1%;text-align:right;padding-right:0;}
+.csr-officer-detail .csr-officer-roles .csr-record-menu {margin:0;padding:0;width:30px;height:26px;min-width:30px;}
+@media(max-width:500px) {.csr-officer-contact-grid {grid-template-columns:minmax(0,1fr);gap:16px;}.csr-officer-title h1 {font-size:1.4em;}}
+
+/* Recovery actions are deliberately confined to maintenance/reconciliation. */
+.csr-data-row .csr-danger-action,.csr-backup-modal .csr-danger-action {color:var(--text-error);border:1px solid var(--text-error);background:transparent;}
+.csr-data-row .csr-danger-action:hover,.csr-backup-modal .csr-danger-action:hover {background:var(--background-modifier-hover);}
+.csr-repair-section {margin:16px 0;padding:12px 0;border-top:1px solid var(--background-modifier-border);}
+.csr-repair-section p {margin:0 0 8px;}

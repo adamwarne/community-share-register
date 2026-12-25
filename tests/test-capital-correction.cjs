@@ -1,0 +1,56 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+class Stub{};let modal;class Modal{open(){modal=this;}}
+const ctx={require:n=>n==='obsidian'?{Plugin:Stub,PluginSettingTab:Stub,ItemView:Stub,Modal,Setting:Stub,Notice:Stub,Menu:Stub,TFolder:Stub,MarkdownView:Stub,MarkdownRenderChild:Stub,setIcon(){},parseYaml:s=>{try{return JSON.parse(s)}catch(e){return Object.fromEntries(s.split('\n').map(l=>{const i=l.indexOf(':'),k=l.slice(0,i),v=l.slice(i+1).trim();try{return [k,JSON.parse(v)]}catch(e){return [k,v]}}))}}}:require(n),module:{exports:{}},console,clearTimeout,setTimeout,TextEncoder};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync('main.js','utf8')+'\nthis.test={J,Backup,tranche,fields,reconcile,transactionRows,filterTransactions,transactionCSV,txQuantity,historicalCapitalChange};',ctx);
+const {J,Backup,tranche,fields,reconcile,transactionRows,filterTransactions,transactionCSV,txQuantity,historicalCapitalChange}=ctx.test,P=ctx.module.exports;
+const plain=x=>JSON.parse(JSON.stringify(x)),id='ISSUE-2011-01',member='MEM-000001';
+const event=(seq,type,extra)=>({seq,type,id:'TXN-'+String(seq).padStart(8,'0'),tranche_id:id,effective:'2011-01-26',recorded_at:'2026-12-24T10:00:00Z',...extra});
+const opening=event(1,'CAPITAL',{quantity:100,cancelled_quantity:0,reference:'Original evidence'});
+const allocation=event(2,'ALLOCATE',{member_id:member,quantity:112,acquired:'2011-01-26',holding_reference:'C1'});
+const correction=event(3,'CAPITAL_CORRECTION',{quantity:112,cancelled_quantity:0,previous_quantity:100,previous_cancelled_quantity:0,reference:'Original records reviewed'});
+const openingEvents=[opening,allocation];
+const initial=J.replay(openingEvents,id),fixed=J.replay([...openingEvents,correction],id);
+assert.equal(initial.issued,100);assert.equal(fixed.issued,112);assert.equal(fixed.historicalIssued,112);
+assert.deepEqual(plain([...fixed.lots]),plain([...initial.lots]));
+assert.equal(txQuantity(correction),'Issued 100 → 112; cancelled 0 → 0');
+for(const change of [{previous_quantity:99},{previous_cancelled_quantity:1},{reference:''},{quantity:100},{quantity:-1},{quantity:1.5},{cancelled_quantity:113},{member_id:member},{quantity_delta:12}])assert.throws(()=>J.replay([...openingEvents,{...correction,...change}],id),/Invalid historical capital correction/);
+const issued=event(4,'ISSUE',{member_id:member,quantity:25}),withdrawn=event(5,'WITHDRAWAL',{member_id:member,quantity:15});
+const more=[...openingEvents,correction,issued,withdrawn];
+const second=event(6,'CAPITAL_CORRECTION',{previous_quantity:112,previous_cancelled_quantity:0,quantity:105,cancelled_quantity:5,reference:'Further evidence'});
+const after=J.replay([...more,second],id);
+assert.equal(after.issued,130);assert.equal(after.cancelled,20);assert.equal(after.withdrawn,15);assert.equal(after.historicalCancelled,5);assert.equal(after.historicalIssued,105);
+assert.deepEqual(plain([...after.lots]),plain([...J.replay(more,id).lots]));
+const low=event(6,'CAPITAL_CORRECTION',{...second,quantity:0,cancelled_quantity:0});assert.equal(J.replay([...more,low],id).issued,25);
+assert.throws(()=>J.replay([opening,allocation,event(3,'WITHDRAWAL',{member_id:member,quantity:10}),event(4,'CAPITAL_CORRECTION',{...correction,id:'TXN-00000004',seq:4,quantity:5})],id),/Invalid outstanding/);
+assert.throws(()=>historicalCapitalChange(initial,{nominal:1000},{issued:'9007199254740991',cancelled:'0'}),/supported range/);
+(async()=>{
+ const p=new P(),tf={path:'Share Tranches/'+id+'.md'},mf={path:'Shareholders/'+member+'.md'},jf={path:'Transactions/'+id+'-Journal-001.md'};
+ const tp={schema_version:1,record_type:'share_tranche',tranche_id:id,description:'Founding share issue',issue_date:'2011-01-26',nominal_pence:1000,issue_price_pence:1000,shares_issued:100,shares_cancelled:0};
+ const mp={schema_version:1,record_type:'shareholder',member_id:member,name:'Example',status:'active',holdings:plain(initial.lots.get(member))};
+ let journal=J.encode(id,1,openingEvents),writes=0,memberWrites=0;
+ p.journalSettings={maxTransactions:2000,maxBytes:1048576};p.locked=async fn=>fn();p.saveData=async()=>{};
+ p.app={vault:{process:async(f,fn)=>{assert.equal(f.path,jf.path);journal=fn(journal);writes++;}}};
+ p.change=async(f,fn)=>{if(f.path===mf.path)memberWrites++;else{assert.equal(f.path,tf.path);fn(tp);}};
+ p.snapshot=async()=>{const t=tranche(plain(tp),tf),m=fields(plain(mp),mf),events=J.decode(journal),g={events,state:J.replay(events,id),parts:[{n:1,f:jf,events}]},rec=reconcile([m],[t]),journals=new Map([[id,g]]);p.compareJournals([m],[t],journals,rec);return {tranches:[t],members:[m],journals,rec};};
+ let s=await p.snapshot();assert.equal(s.rec.rows[0].difference,-12);assert.equal(s.rec.issues.length,0);
+ let refreshes=0;p.capitalCorrectionForm(s,s.tranches[0],async()=>{refreshes++;assert.equal(tp.shares_issued,112);});const form=modal,values={issued:'112',cancelled:'0',reference:'Original ledger reviewed'};
+ assert.match(form.preview(values),/Outstanding: 100 → 112/);assert.match(form.preview(values),/£1,120.00/);assert.match(form.preview(values),/Tranche balances/);
+ await assert.rejects(form.save({...values,reference:''}),/supporting evidence/);
+ await assert.rejects(form.save({...values,issued:'100'}),/changed historical quantity/);
+ await assert.rejects(form.save({...values,issued:'1.5'}),/whole number/);
+ await assert.rejects(form.save({...values,cancelled:'113'}),/cannot exceed/);assert.equal(writes,0);
+ await form.save(values);assert.equal(writes,1);assert.equal(memberWrites,0);assert.equal(refreshes,1);
+ s=await p.snapshot();assert(s.rec.ok);assert.equal(tp.shares_issued,112);assert.equal(tp.shares_cancelled,0);
+ assert.deepEqual(plain(J.decode(journal).slice(0,2)),openingEvents);assert.equal(J.decode(journal)[2].reference,values.reference);
+ await assert.rejects(form.save(values),/Tranche changed/);
+ const rows=transactionRows(s,id);const filtered=filterTransactions(rows,{query:'ledger',type:'CAPITAL_CORRECTION'});assert.equal(filtered.length,1);assert.equal(filtered[0].name,'Society');const exported=transactionCSV(filtered);assert.match(exported,/"Previous historical issued","Corrected historical issued","Previous historical cancelled"/);assert.match(exported,/"CAPITAL_CORRECTION","","Society",12,/);assert.match(exported,/,100,112,0\r\n$/);
+ // Deliberately record evidence-backed downward correction even if it leaves an exception.
+ p.capitalCorrectionForm(s,s.tranches[0]);await modal.save({issued:'110',cancelled:'1',reference:'Updated evidence'});
+ s=await p.snapshot();assert.equal(s.rec.rows[0].difference,-3);assert.equal(s.rec.issues.length,0);assert.equal(memberWrites,0);
+ // Round-trip corrected register through portable backup and real record inspection.
+ const md=x=>'---\n'+JSON.stringify(x)+'\n---\n\nNotes\n';
+ const packed=Backup.encode([{path:tf.path,content:md(tp)},{path:mf.path,content:md(mp)},{path:jf.path,content:journal}],p.journalSettings,{},'0.5.5');
+ const copy=Backup.decode(packed),restored=await p.inspectBackupRecords(copy.records);
+ assert.equal(restored.rec.rows[0].difference,-3);assert.equal(restored.rec.issues.length,0);assert.equal(restored.journals.get(id).state.historicalIssued,110);
+ console.log('PASS: historical corrections up/down, immutable opening and business events, no member writes, preview, evidence, bounds, stale form, reconciliation, history, portable backup inspection.');
+})().catch(e=>{console.error(e);process.exitCode=1});

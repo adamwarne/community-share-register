@@ -1,0 +1,17 @@
+node_modules/
+.obsidian/
+data.json
+*.csrbackup
+*.zip
+*.csv
+.DS_Store
+Shareholders/
+Share\ Tranches/
+Transactions/
+Officers/
+Organisation/
+Exports/
+.env*
+
+# Local test output
+docs/test-results.txt

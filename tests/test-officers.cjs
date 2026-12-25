@@ -1,0 +1,52 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),crypto=require('crypto').webcrypto;
+class El{constructor(tag='div',o={}){this.tag=tag;this.children=[];this.textContent=o.text||'';this.attrs=o.attr||{};this.classes=(o.cls||'').split(' ');this.value='';}createEl(t,o){const x=new El(t,o);this.children.push(x);return x;}createDiv(o){return this.createEl('div',o);}createSpan(o){return this.createEl('span',o);}setText(t){this.textContent=t;}setAttr(k,v){this.attrs[k]=v;}empty(){this.children=[];this.textContent='';}addClass(...c){this.classes.push(...c);}addEventListener(){}querySelector(t){return this.find(x=>x.tag===t);}find(f){if(f(this))return this;for(const c of this.children){const x=c.find(f);if(x)return x;}}all(f){return [...(f(this)?[this]:[]),...this.children.flatMap(c=>c.all(f))];}}
+class Stub{}; class Notice{}; let modal;class Modal{open(){modal=this;}}
+const ctx={require:n=>n==='obsidian'?{Plugin:Stub,PluginSettingTab:Stub,ItemView:Stub,Modal,Setting:Stub,Notice,Menu:Stub,TFolder:Stub,MarkdownView:Stub,MarkdownRenderChild:Stub,parseYaml:JSON.parse,stringifyYaml:JSON.stringify,setIcon:()=>{}}:require(n),module:{exports:{}},console,crypto};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync('main.js','utf8')+'\nthis.test={Backup,officerRecord,officerInspection,loadOfficerRecords,noticeDetails,projectRedactedMember,roleFields};',ctx);
+const {Backup,officerInspection}=ctx.test,P=ctx.module.exports;
+const old={require,console};vm.createContext(old);vm.runInContext(fs.readFileSync('tests/fixtures/backup-v2.js','utf8').split('const {Plugin,PluginSettingTab')[0]+'\nthis.Backup=Backup;',old);
+(async()=>{
+ const p=new P(),records=new Map(),files=new Map(),md=v=>'---\n'+JSON.stringify(v)+'\n---\n\n# Record\n';
+ const set=(path,v)=>{records.set(path,v);if(!files.has(path))files.set(path,{path});};
+ const member={record_type:'shareholder',schema_version:1,member_id:'MEM-1',name:'Ada Example',address_line_1:'Private house',postal_code:'AB1',email:'ada@example.org',phone:'123',status:'active',holdings:[]};
+ set('Shareholders/MEM-1.md',md(member));
+ p.app={vault:{getMarkdownFiles:()=>[...files.values()],getAbstractFileByPath:path=>files.get(path),read:async f=>records.get(f.path),create:async(path,v)=>{assert(!files.has(path));set(path,v);},modify:async(f,v)=>set(f.path,v),delete:async f=>{files.delete(f.path);records.delete(f.path);}}};
+ p.journalSettings={};p.folder=async()=>{};p.schedule=()=>{};p.setReconciliationStatus=()=>{};p.saveData=async()=>{};p.applyDedicatedRibbon=()=>{};p.enforceManagedReading=()=>{};p.saveBackupCopy=async()=>'/tmp/safe.zip';p.change=async(f,fn)=>{const raw=await p.read(f);fn(raw);set(f.path,md(raw));};
+ let v={kind:'other',name:'Nonmember Example',address_line_1:'1 Street',postal_code:'ZZ1',email:'secret@example.org',phone:'SECRET-PHONE',email_notice_purpose:'SECRET-PURPOSE',office:'Treasurer',appointed:'2020-01-01',reference:'SECRET-REFERENCE'};
+ await p.officerForm();assert.equal(modal.heading,'Add officer');assert.equal(modal.layout,'officer');assert(modal.defs.find(d=>d.key==='role_choice').roleField);assert(!modal.defs.some(d=>d.key.startsWith('email_notice')));await modal.save(v);
+ let s=await p.snapshot(),o=s.officers[0];assert.equal(o.name,v.name);assert(!Object.prototype.hasOwnProperty.call(o.raw,'email_notice_purpose'));assert.equal(o.appointments.length,1);assert.equal(s.members.length,1);assert.equal(s.officerIssues.length,0);
+ await p.saveOfficerAppointment(o,null,{office:'Secretary',appointed:'2021-01-01'});
+ await assert.rejects(p.saveOfficerAppointment(o,null,{office:'Other',appointed:'2021-01-01'}),/changed/);
+ s=await p.snapshot();o=s.officers[0];await assert.rejects(p.saveOfficerAppointment(o,null,{office:'Treasurer',appointed:'2022-01-01'}),/overlapping/);
+ await p.saveOfficerAppointment(o,o.appointments[0],{ended:'2023-02-01',end_reference:'private'},true);
+ o=(await p.snapshot()).officers[0];assert.equal(o.appointments[0].ended,'2023-02-01');
+ await p.saveOfficerAppointment(o,null,{office:'Treasurer',appointed:'2024-01-01'});
+ await assert.rejects(p.saveOfficer(null,{...v,kind:'member',member_id:'bad',mode:'member'}),/Select an existing member/);
+ await p.saveOfficer(null,{kind:'member',member_id:'MEM-1',mode:'member',office:'Chair',appointed:'2020-01-01'});
+ await assert.rejects(p.saveOfficer(null,{kind:'member',member_id:'MEM-1',mode:'member',office:'Chair',appointed:'2020-01-01'}),/Select an existing member/);
+ s=await p.snapshot();assert.equal(s.officers.length,2);assert.equal(s.officers[0].contact.email,member.email);
+ let red=await p.redactedOfficers();assert.equal(red.rows.length,4);assert(!JSON.stringify(red).includes('SECRET'));assert(!JSON.stringify(red).includes('ada@example.org'));
+ const before=await p.captureBackup();assert.equal(before.summary.officers,2);assert.equal(Backup.decode(Backup.encode(before.records,before.config,before.summary,'0.5.3')).manifest.version,3);
+ const legacy=old.Backup.decode(old.Backup.encode(before.records.filter(r=>!r.path.startsWith('Officers/')),{}, {},'0.4.3'));await p.restoreLocalBackup(legacy,'');assert.equal((await p.snapshot()).officers.length,2);
+ const empty=Backup.decode(Backup.encode(before.records.filter(r=>!r.path.startsWith('Officers/')),{}, {},'0.5.3'));await p.restoreLocalBackup(empty,'');assert.equal((await p.snapshot()).officers.length,0);
+ await p.restoreLocalBackup(Backup.decode(Backup.encode(before.records,before.config,before.summary,'0.5.3')),'');assert.equal((await p.snapshot()).officers.length,2);
+ member.representative='Rep';set('Shareholders/MEM-1.md',md(member));s=await p.snapshot();assert.equal(s.officers[0].contact.email,'');assert(s.officerIssues.length);red=await p.redactedOfficers();assert(!JSON.stringify(red).includes('Private house'));assert.equal(red.unreadable,2);
+ const nonmember=(await p.snapshot()).officers.find(o=>!o.memberId);
+ await p.officerAppointmentForm(nonmember);assert.equal(modal.heading,'Add role');assert(modal.defs.some(d=>d.key==='ended'&&d.value===''));assert(modal.defs.find(d=>d.key==='role_choice').options.some(x=>x[0]==='Committee member'));
+ await modal.save({role_choice:'Committee member',appointed:'2000-01-01',ended:'2025-01-01',reference:'minutes'});
+ let revised=(await p.snapshot()).officers.find(o=>!o.memberId);assert(revised.appointments.some(a=>a.office==='Committee member'&&a.ended==='2025-01-01'));
+ await p.officerAppointmentForm(revised);await modal.save({role_choice:'other',office:'Volunteer coordinator',appointed:'2025-01-02',ended:''});
+ revised=(await p.snapshot()).officers.find(o=>!o.memberId);assert(revised.appointments.some(a=>a.office==='Volunteer coordinator'&&!a.ended));
+ await p.officerAppointmentForm(revised,revised.appointments.find(a=>a.office==='Volunteer coordinator'));assert.equal(modal.defs.find(d=>d.key==='role_choice').value,'other');assert.equal(modal.defs.find(d=>d.key==='office').value,'Volunteer coordinator');
+ await assert.rejects(p.saveOfficerAppointment(revised,null,{role_choice:'Chair',appointed:'2025-01-01',ended:'2024-01-01'}),/valid start and end/);
+ await p.change(revised.file,raw=>Object.assign(raw,{email_notices_accepted:true,email_notice_address:'notices@example.org',email_notice_purpose:'AGM notices'}));revised=(await p.snapshot()).officers.find(o=>!o.memberId);await p.officerForm(revised);assert(!modal.defs.some(d=>d.key.startsWith('email_notice')));assert.equal(modal.layout,'officer-edit');await modal.save({...v,name:'Nonmember Example'});
+ revised=(await p.snapshot()).officers.find(o=>!o.memberId);assert.equal(revised.noticeDetails.email,'notices@example.org');assert.equal(revised.noticeDetails.accepted,true);assert.equal(revised.appointments.length,5);const inspection=await p.redactedOfficers();assert(JSON.stringify(inspection).includes('notices@example.org'));assert(!JSON.stringify(inspection).includes('SECRET-PHONE'));
+ 
+ assert.equal(ctx.test.projectRedactedMember({...member,email_notices_accepted:true,email_notice_address:'formal@example.org'}).email,'formal@example.org');
+ assert.notEqual(ctx.test.projectRedactedMember({...member,email_notices_accepted:false,email_notice_purpose:'old'}).email,member.email);
+ const root=new El(),tools=new El(),summary=new El();let drawCount=0;const view={render:async()=>{drawCount++;}},menu=()=>{};const snap=await p.snapshot();
+ p.renderOfficers(root,tools,summary,snap,menu,view);const list=root.querySelector('tbody');assert.equal(list.children.length,2);const nameLink=root.find(x=>x.tag==='a'&&x.textContent===revised.name);await nameLink.onclick({preventDefault(){}});assert.equal(view.officerId,revised.id);assert.equal(drawCount,1);
+ const detail=new El();p.renderOfficers(detail,tools,summary,snap,menu,view);assert(detail.find(x=>x.tag==='h2'&&x.textContent==='Contact details'));assert(detail.find(x=>x.tag==='h2'&&x.textContent==='Roles'));assert(!detail.find(x=>x.textContent==='Formal notices by email'));assert(!detail.find(x=>x.classes.includes('csr-member-card')));assert.equal(detail.querySelector('tbody').children.length,5);assert(detail.find(x=>x.textContent==='Ended'));assert(detail.find(x=>x.textContent==='Current'));await detail.find(x=>x.tag==='button'&&x.textContent==='‹ Officers').onclick();assert.equal(view.officerId,'');
+ p.redactionSession={active:true};await assert.rejects(p.saveOfficer(null,v),/Exit Redacted/);await assert.rejects(p.exportOfficersCSV(),/Exit Redacted/);
+ assert(p.isManagedPath('Officers'));console.log('PASS: independent officer records, multiple appointments, date history, stale and overlapping changes, duplicate links, redacted privacy, v2 retention, v3 restore, representative safeguard and write protection.');
+})().catch(e=>{console.error(e);process.exitCode=1;});
