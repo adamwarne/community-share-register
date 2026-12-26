@@ -26,10 +26,10 @@ const plain=x=>JSON.parse(JSON.stringify(x));
  // Existing member detail retains the lifecycle action in the correct place.
  const member=fields({member_id:'MEM-000001',name:'Example Member',status:'active',holdings:[]},{path:'Shareholders/MEM-000001.md'});members.push(member);root=new El('div');await p.renderMember(root,member.file);assert(root.find(e=>e.textContent==='Close membership'));members.pop();
  // Actual new-tranche form save; typed description may contain spaces.
- p.trancheForm();assert.equal(last.defs.find(d=>d.key==='id').readOnly,true);
- const v={id:'ignored user supplied ID',name:'Fourth share tranche',date:'2026-12-16',nominal:'10.00',price:'10.00',issued:'1000',cancelled:'0',capital_reference:'Committee records'};
+ p.trancheForm();assert.equal(last.defs.find(d=>d.key==='id').readOnly,true);assert.equal(last.defs.find(d=>d.key==='issued').label,'Shares issued');assert(!last.defs.some(d=>d.key==='cancelled'));
+ const v={id:'ignored user supplied ID',name:'Fourth share tranche',date:'2026-12-16',nominal:'10.00',price:'10.00',issued:'1000',capital_reference:'Committee records'};
  await assert.rejects(()=>last.save({...v,capital_reference:''}),/missing evidence/);assert.equal(p.journalSettings.idCounters,undefined);
- await last.save(v);const id='ISSUE-2026-04',created=tranches.find(t=>t.id===id);assert(created);assert.equal(created.name,v.name);assert.equal(created.issued,1000);assert.equal(journals.get(id).events[0].tranche_id,id);assert.equal(journals.get(id).events[0].quantity,1000);assert.equal(journals.get(id).events[0].cancelled_quantity,0);assert.equal(durable.idCounters['ISSUE-2026'],4);
+ await last.save({...v,cancelled:'15'});const id='ISSUE-2026-04',created=tranches.find(t=>t.id===id);assert(created);assert.equal(created.name,v.name);assert.equal(created.issued,1000);assert.equal(created.cancelled,0);assert.equal(journals.get(id).events[0].tranche_id,id);assert.equal(journals.get(id).events[0].quantity,1000);assert.equal(journals.get(id).events[0].cancelled_quantity,0);assert.equal(durable.idCounters['ISSUE-2026'],4);
  assert(files.has('Share Tranches/tranch-4.md'));assert(files.has('Transactions/ISSUE-2020-01-Journal-001.md'));
  root=new El('div');await new JournalCard(root,p,created.file,'tranche').draw();assert(root.find(e=>e.textContent===v.name));assert(root.find(e=>e.textContent==='Recent transactions'));assert(root.find(e=>e.textContent==='Tranche has reconciliation differences'&&e.classes.includes('csr-error')));
  // Real view with registered holdings and a real allocation history.

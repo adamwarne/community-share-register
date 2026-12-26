@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.4 — simpler tranche creation
+
+- Label the opening quantity Shares issued and initialise cancelled shares to zero. Existing records, cancellation transactions and evidenced opening-capital corrections are unchanged.
+
 ## 0.6.3 — first-run experience
 
 - Open a focused register workspace automatically in an empty or stock Welcome-only vault; collapse both sidebars and close default Welcome and Graph tabs without deleting notes or disabling core features.
