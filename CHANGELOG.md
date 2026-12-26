@@ -1,9 +1,10 @@
 # Changelog
 
-## 0.6.10 — first-member activation guidance
+## 0.6.10 — first-member activation guidance and workspace polish
 
 - In a clean register without a share tranche, guide pending-member activation to the Add share tranche form instead of reporting a data integrity exception; real integrity exceptions still block activation.
 - Simplify the activation wording to “Allocate issued shares”. Allocation and new issuance rules are unchanged.
+- Reserve title-bar space above the dedicated toolbar so its first button cannot overlap the macOS window controls. Hide the native header actions on rendered register records in Dedicated workspace, including the Reading/Edit toggle; ordinary notes and normal workspace retain their native controls.
 
 ## 0.6.9 — dedicated toolbar and software updates
 

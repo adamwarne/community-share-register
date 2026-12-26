@@ -115,8 +115,8 @@
 .csr-member-card .csr-lot-table :is(th,td):last-child {width:auto;}
 
 /* Native editing controls only, scoped to managed note panes. */
-.csr-protected-document .view-header .view-action:is([aria-label="Edit" i],[aria-label="Editing view" i],[aria-label="Switch to editing view" i],[aria-label="Source mode" i],[aria-label="Live Preview" i]),
-.csr-protected-document .view-header .view-action:has(svg:is(.lucide-edit-3,.lucide-pencil-line)),
+.csr-protected-document .view-header .view-action:is(.mod-toggle,[aria-label="Edit" i],[aria-label="Editing view" i],[aria-label="Switch to editing view" i],[aria-label="Source mode" i],[aria-label="Live Preview" i]),
+.csr-protected-document .view-header :is(.view-action,.clickable-icon):has(svg:is(.lucide-edit-3,.lucide-pencil,.lucide-pencil-line,.lucide-book-open)),
 body.csr-protected-active .status-bar-item.plugin-editor-status {display:none!important;}
 .csr-correction-preview {padding:12px;margin:8px 0;border:1px solid var(--background-modifier-border);border-radius:6px;color:var(--text-normal);background:var(--background-secondary);}
 .csr-nomination-actions {display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
@@ -245,6 +245,9 @@ body.csr-dedicated-workspace .workspace-leaf-content[data-type="community-share-
    the native header path and history controls, not the record's content or tabs.
    Scope to rendered cards, independently of the managed-file protection setting. */
 body.csr-dedicated-workspace .workspace-leaf-content[data-type="markdown"]:has(.view-content :is(.csr-member-card,.csr-tranche-card,.csr-journal-card)) .view-header :is(.view-header-title-container,.view-header-title-parent,.view-header-title,.view-header-nav-buttons,.view-header-nav-button) {display:none!important;}
+/* Dedicated rendered records have their own actions. Native header actions can
+   appear on either side of the header, including the Reading/Edit toggle. */
+body.csr-dedicated-workspace .workspace-leaf-content[data-type="markdown"]:has(.view-content :is(.csr-member-card,.csr-tranche-card,.csr-journal-card)) .view-header :is(.view-actions,.view-action,.clickable-icon) {display:none!important;}
 /* Reconciliation is the only status item in dedicated mode. */
 .csr-reconciliation-status {display:none!important;}
 body.csr-dedicated-workspace:not(.csr-redacted-active) .status-bar .csr-reconciliation-status {display:flex!important;align-items:center;justify-content:flex-end;gap:7px;margin-left:auto;padding-inline:7px 0;cursor:pointer;background:transparent;border:0;color:var(--text-muted);white-space:nowrap;}
@@ -471,7 +474,7 @@ body.csr-redacted-active .csr-ribbon-arrow-left-right {display:none!important;}
 /* Dedicated tools do not depend on Obsidian's native Show ribbon preference. */
 body.csr-dedicated-workspace.csr-owned-rail .workspace-ribbon.mod-left,
 body.csr-dedicated-workspace.csr-owned-rail .workspace-ribbon:has(.csr-ribbon-action) {display:none!important;}
-.csr-dedicated-rail {flex:0 0 44px;width:44px;align-self:stretch;order:-100;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;box-sizing:border-box;background:var(--background-secondary);border-right:1px solid var(--background-modifier-border);min-height:0;}
+.csr-dedicated-rail {flex:0 0 44px;width:44px;align-self:stretch;order:-100;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;/* Reserve the tab/title-bar height above the first tool, including macOS traffic lights. */padding-block-start:calc(max(40px,var(--header-height,40px)) + 8px);box-sizing:border-box;background:var(--background-secondary);border-right:1px solid var(--background-modifier-border);min-height:0;}
 .csr-dedicated-rail .csr-rail-button {display:flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;padding:6px;border:0;border-radius:6px;box-shadow:none;background:transparent;color:var(--icon-color,var(--text-muted));cursor:pointer;}
 .csr-dedicated-rail .csr-rail-button:hover {background:var(--background-modifier-hover);color:var(--text-normal);}
 .csr-dedicated-rail .csr-rail-button:focus-visible {outline:2px solid var(--interactive-accent);}
