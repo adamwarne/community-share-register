@@ -2,7 +2,7 @@
 
 ## 0.6.8 — first-run Welcome detection
 
-- Recognise the new-vault Welcome wording reported in Obsidian 1.16.2 (including “When you are ready”) so the register automatically opens in the intended focused workspace. Preserve customised notes, attachments and existing workspace preferences.
+- Recognise the new-vault Welcome wording reported in Obsidian 1.16.2 (including “When you are ready” and the internal Importer plugin link) so the register automatically opens in the intended focused workspace. Preserve customised notes, attachments and existing workspace preferences.
 
 ## 0.6.7 — managed record navigation
 
