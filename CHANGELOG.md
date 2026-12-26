@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.9 — dedicated toolbar and software updates
+
+- Provide a dedicated six-icon toolbar independently of the host ribbon preference, including clean installations where Obsidian hides its native ribbon. Normal mode and the host preference are unchanged.
+- Show a discreet update notification with installed and available versions, release history and a shortcut to Obsidian’s native update settings. Optional daily public GitHub release checks are enabled by default, work independently of register data and can be disabled; the plugin never installs updates itself.
+
 ## 0.6.8 — first-run Welcome detection
 
 - Recognise the new-vault Welcome wording reported in Obsidian 1.16.2 (including “When you are ready” and the internal Importer plugin link) so the register automatically opens in the intended focused workspace. Preserve customised notes, attachments and existing workspace preferences.

@@ -68,7 +68,7 @@ const Backup=(()=>{
  return {MAX,encode,decode,encrypt,decrypt,encrypted,settings,verifyPaths,isDocument};
 })();
 
-const {Plugin,PluginSettingTab,ItemView,Modal,Setting,Notice,Menu,TFolder,MarkdownView,MarkdownRenderChild,setIcon,parseYaml,stringifyYaml}=require('obsidian');
+const {Plugin,PluginSettingTab,ItemView,Modal,Setting,Notice,Menu,TFolder,MarkdownView,MarkdownRenderChild,setIcon,parseYaml,stringifyYaml,requestUrl}=require('obsidian');
 const J=(()=>{const module={exports:{}};
 'use strict';
 const {Buffer}=require("buffer");
@@ -679,17 +679,27 @@ class RegisterView extends ItemView{
  if(reconciliationState(rec)==='error'&&rec.issues.length&&this.page!=='Reconciliation'&&!admin)root.createEl('p',{text:`${rec.issues.length} validation issue(s); see Reconciliation.`,cls:'csr-error'});root.scrollTop=oldScroll;
  }
 }
+const UPDATE_INTERVAL=24*60*60*1000;
+const UPDATE_REPO='https://github.com/adamwarne/community-share-register';
+const UPDATE_ENDPOINT='https://api.github.com/repos/adamwarne/community-share-register/releases/latest';
+function stableVersion(v){return typeof v==='string'&&/^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/.test(v)?v.split('.').map(Number):null;}
+function newerVersion(candidate,installed){const a=stableVersion(candidate),b=stableVersion(installed);if(!a||!b)return false;for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]>b[i];return false;}
+function releaseVersion(release){
+ if(!release||release.draft!==false||release.prerelease!==false||!stableVersion(release.tag_name)||!Array.isArray(release.assets)||!['main.js','manifest.json','styles.css'].every(name=>release.assets.some(a=>a?.name===name)))throw Error('No verified stable release found.');
+ return release.tag_name;
+}
+function updateTime(v){return typeof v==='number'&&Number.isFinite(v)&&v>0?new Date(v).toLocaleString('en-GB'):'Never';}
 // First-run setup enables the dedicated workspace only in a new empty vault.
 function registerSettings(saved){
  const fresh=!saved||Object.keys(saved).length===0;
- return {maxTransactions:2000,maxBytes:1048576,protectManagedFiles:!fresh,dedicatedWorkspace:!fresh,archiveReviewYears:6,requireMembershipEvidence:false,requireAllocationEvidence:false,requireDisposalEvidence:true,...saved};
+ return {maxTransactions:2000,maxBytes:1048576,protectManagedFiles:!fresh,dedicatedWorkspace:!fresh,archiveReviewYears:6,requireMembershipEvidence:false,requireAllocationEvidence:false,requireDisposalEvidence:true,autoUpdateChecks:true,...saved};
 }
 class MaintenanceTab extends PluginSettingTab{
  constructor(app,plugin){super(app,plugin);this.plugin=plugin;}
- async display(){const el=this.containerEl;el.empty();el.createEl('h2',{text:'Share Register settings'});const organisation=el.createDiv({cls:'csr-organisation-settings'});await this.plugin.renderOrganisationSettings(organisation);if(!el.isConnected)return;new Setting(el).setName('Workspace').setHeading();new Setting(el).setName('Remove default welcome note').setDesc('Optional clean-up for a new empty vault. Only an unchanged Obsidian Welcome.md is eligible; moves it to system Trash.').addButton(b=>b.setButtonText('Remove welcome note').onClick(async()=>{try{if(await this.plugin.removeDefaultWelcome())new Notice('Default welcome note moved to Trash.');else new Notice('No unchanged default welcome note in an otherwise empty vault.');}catch(e){new Notice(text(e.message||e));}}));new Setting(el).setName('Protect managed files').setDesc('Keep register documents in Reading view, hide native editing and destructive file actions, and block file-explorer dragging. A UI safeguard only.').addToggle(t=>t.setValue(this.plugin.journalSettings.protectManagedFiles!==false).onChange(async v=>{this.plugin.journalSettings.protectManagedFiles=v;this.plugin.enforceManagedReading();await this.plugin.saveData(this.plugin.journalSettings);}));new Setting(el).setName('Dedicated workspace').setDesc('Open the Share Register on startup, simplify the ribbon and keep native sidebars collapsed. Switch this off to restore the normal sidebar controls.').addToggle(t=>t.setValue(this.plugin.journalSettings.dedicatedWorkspace!==false).onChange(async v=>{this.plugin.journalSettings.dedicatedWorkspace=v;this.plugin.applyDedicatedRibbon();await this.plugin.saveData(this.plugin.journalSettings);if(v)await this.plugin.openRegisterPage('Members',undefined,undefined,undefined,{collapse:true,resetSearch:true});}));new Setting(el).setName('Membership').setHeading();new Setting(el).setName('Archive review period (years)').setDesc('From the effective membership end date. Review only; no automatic deletion. Set according to your retention policy. Changes apply to future closures.').addButton(b=>b.setButtonText(String(this.plugin.journalSettings.archiveReviewYears??'Configure')).onClick(()=>{this.plugin.retentionForm(()=>this.display());}));new Setting(el).setName('Evidence requirements').setHeading();for(const [key,label,desc,fallback] of EVIDENCE_POLICIES)new Setting(el).setName(label).setDesc(desc).addToggle(t=>t.setValue(this.plugin.journalSettings[key]??fallback).onChange(async v=>{this.plugin.journalSettings[key]=v;await this.plugin.saveData(this.plugin.journalSettings);}));new Setting(el).setName('Maintenance & diagnostics').setHeading();el.createEl('p',{text:'Experimental register: completed events only. No payment execution or automated legal eligibility checks.',cls:'csr-muted'});new Setting(el).setName('Journal rollover').setDesc('Configure physical journal file limits.').addButton(b=>b.setButtonText('Journal settings').onClick(()=>this.plugin.journalSettingsForm()));new Setting(el).setName('Validate register').addButton(b=>b.setButtonText('Reconciliation').onClick(()=>this.plugin.openRegisterPage('Reconciliation')));new Setting(el).setName('Data management').setDesc('Backups, restoration and demonstration data.').addButton(b=>b.setButtonText('Data management').onClick(()=>this.plugin.openRegisterPage('Data management')));}
+ async display(){const el=this.containerEl;el.empty();el.createEl('h2',{text:'Share Register settings'});const organisation=el.createDiv({cls:'csr-organisation-settings'});await this.plugin.renderOrganisationSettings(organisation);if(!el.isConnected)return;new Setting(el).setName('Workspace').setHeading();new Setting(el).setName('Remove default welcome note').setDesc('Optional clean-up for a new empty vault. Only an unchanged Obsidian Welcome.md is eligible; moves it to system Trash.').addButton(b=>b.setButtonText('Remove welcome note').onClick(async()=>{try{if(await this.plugin.removeDefaultWelcome())new Notice('Default welcome note moved to Trash.');else new Notice('No unchanged default welcome note in an otherwise empty vault.');}catch(e){new Notice(text(e.message||e));}}));new Setting(el).setName('Protect managed files').setDesc('Keep register documents in Reading view, hide native editing and destructive file actions, and block file-explorer dragging. A UI safeguard only.').addToggle(t=>t.setValue(this.plugin.journalSettings.protectManagedFiles!==false).onChange(async v=>{this.plugin.journalSettings.protectManagedFiles=v;this.plugin.enforceManagedReading();await this.plugin.saveData(this.plugin.journalSettings);}));new Setting(el).setName('Dedicated workspace').setDesc('Open the Share Register on startup, simplify the ribbon and keep native sidebars collapsed. Switch this off to restore the normal sidebar controls.').addToggle(t=>t.setValue(this.plugin.journalSettings.dedicatedWorkspace!==false).onChange(async v=>{this.plugin.journalSettings.dedicatedWorkspace=v;this.plugin.applyDedicatedRibbon();await this.plugin.saveData(this.plugin.journalSettings);if(v)await this.plugin.openRegisterPage('Members',undefined,undefined,undefined,{collapse:true,resetSearch:true});}));const updates=el.createDiv({cls:'csr-update-settings'});this.plugin.renderUpdateSettings(updates);new Setting(el).setName('Membership').setHeading();new Setting(el).setName('Archive review period (years)').setDesc('From the effective membership end date. Review only; no automatic deletion. Set according to your retention policy. Changes apply to future closures.').addButton(b=>b.setButtonText(String(this.plugin.journalSettings.archiveReviewYears??'Configure')).onClick(()=>{this.plugin.retentionForm(()=>this.display());}));new Setting(el).setName('Evidence requirements').setHeading();for(const [key,label,desc,fallback] of EVIDENCE_POLICIES)new Setting(el).setName(label).setDesc(desc).addToggle(t=>t.setValue(this.plugin.journalSettings[key]??fallback).onChange(async v=>{this.plugin.journalSettings[key]=v;await this.plugin.saveData(this.plugin.journalSettings);}));new Setting(el).setName('Maintenance & diagnostics').setHeading();el.createEl('p',{text:'Experimental register: completed events only. No payment execution or automated legal eligibility checks.',cls:'csr-muted'});new Setting(el).setName('Journal rollover').setDesc('Configure physical journal file limits.').addButton(b=>b.setButtonText('Journal settings').onClick(()=>this.plugin.journalSettingsForm()));new Setting(el).setName('Validate register').addButton(b=>b.setButtonText('Reconciliation').onClick(()=>this.plugin.openRegisterPage('Reconciliation')));new Setting(el).setName('Data management').setDesc('Backups, restoration and demonstration data.').addButton(b=>b.setButtonText('Data management').onClick(()=>this.plugin.openRegisterPage('Data management')));}
 }
 module.exports=class CommunityShareRegister extends Plugin{
- async onload(){const saved=await this.loadData();const fresh=!saved||Object.keys(saved).length===0;this.journalSettings=registerSettings(saved);this.transactionViewerState={query:'',type:'',tranche:'',from:'',to:'',size:50,page:0,expanded:''};this.busy=false;this.pending=false;this.installManagedFileProtection();this.installManagedReading();this.addSettingTab(new MaintenanceTab(this.app,this));this.registerView(VIEW,l=>new RegisterView(l,this));this.installRegisterRibbon();this.installReconciliationStatus();this.registerMarkdownCodeBlockProcessor('csr-member',(_,el,ctx)=>{const f=this.app.vault.getAbstractFileByPath(ctx.sourcePath);if(f&&f.path.startsWith(MEMBERS+'/')){el.addClass('csr-member-card');ctx.addChild(new MemberCard(el,this,f));}});this.registerMarkdownCodeBlockProcessor('jsonl', (source,el,ctx)=>{const f=this.app.vault.getAbstractFileByPath(ctx.sourcePath);if(f&&f.path.startsWith(JOURNALS+'/')){el.addClass('csr-journal-card');ctx.addChild(new JournalCard(el,this,f,'part'));}else el.createEl('pre').createEl('code',{text:source});});this.registerMarkdownCodeBlockProcessor('csr-tranche',(_,el,ctx)=>{const f=this.app.vault.getAbstractFileByPath(ctx.sourcePath);if(f&&f.path.startsWith(TRANCHES+'/')){el.addClass('csr-tranche-card');ctx.addChild(new JournalCard(el,this,f,'tranche'));}});this.registerMarkdownPostProcessor((el,ctx)=>{if(ctx.sourcePath.startsWith(JOURNALS+'/')){for(const h of el.querySelectorAll('h1'))if(h.textContent.startsWith('Transaction journal — '))h.addClass('csr-journal-original-heading');return;}if(ctx.sourcePath.startsWith(MEMBERS+'/')){for(const h of el.querySelectorAll('h2'))if(h.textContent.trim()==='Notes'&&!h.closest('.csr-member-card'))h.addClass('csr-original-notes-heading');return;}if(!ctx.sourcePath.startsWith(TRANCHES+'/'))return;const heading=[...el.querySelectorAll('h1')].find(h=>h.textContent==='Share tranche');if(!heading)return;const f=this.app.vault.getAbstractFileByPath(ctx.sourcePath);if(!f||el.querySelector('.csr-tranche-card'))return;const card=el.createDiv({cls:'csr-tranche-card'});heading.replaceWith(card);ctx.addChild(new JournalCard(card,this,f,'tranche'));});const changed=f=>{if(this.isManagedPath(f?.path))this.schedule();};this.registerEvent(this.app.vault.on('create',changed));this.registerEvent(this.app.vault.on('modify',changed));this.registerEvent(this.app.vault.on('delete',changed));this.registerEvent(this.app.vault.on('rename',(f,old)=>{if(this.isManagedPath(f?.path)||this.isManagedPath(old))this.schedule();}));this.app.workspace.onLayoutReady(()=>{this.schedule();this.startWorkspace(fresh).catch(e=>new Notice('Share Register startup: '+text(e.message||e)));});}
+ async onload(){const saved=await this.loadData();const fresh=!saved||Object.keys(saved).length===0;this.journalSettings=registerSettings(saved);this.transactionViewerState={query:'',type:'',tranche:'',from:'',to:'',size:50,page:0,expanded:''};this.busy=false;this.pending=false;this.installManagedFileProtection();this.installManagedReading();this.addSettingTab(new MaintenanceTab(this.app,this));this.registerView(VIEW,l=>new RegisterView(l,this));this.installRegisterRibbon();this.installReconciliationStatus();this.installUpdateChecks();this.registerMarkdownCodeBlockProcessor('csr-member',(_,el,ctx)=>{const f=this.app.vault.getAbstractFileByPath(ctx.sourcePath);if(f&&f.path.startsWith(MEMBERS+'/')){el.addClass('csr-member-card');ctx.addChild(new MemberCard(el,this,f));}});this.registerMarkdownCodeBlockProcessor('jsonl', (source,el,ctx)=>{const f=this.app.vault.getAbstractFileByPath(ctx.sourcePath);if(f&&f.path.startsWith(JOURNALS+'/')){el.addClass('csr-journal-card');ctx.addChild(new JournalCard(el,this,f,'part'));}else el.createEl('pre').createEl('code',{text:source});});this.registerMarkdownCodeBlockProcessor('csr-tranche',(_,el,ctx)=>{const f=this.app.vault.getAbstractFileByPath(ctx.sourcePath);if(f&&f.path.startsWith(TRANCHES+'/')){el.addClass('csr-tranche-card');ctx.addChild(new JournalCard(el,this,f,'tranche'));}});this.registerMarkdownPostProcessor((el,ctx)=>{if(ctx.sourcePath.startsWith(JOURNALS+'/')){for(const h of el.querySelectorAll('h1'))if(h.textContent.startsWith('Transaction journal — '))h.addClass('csr-journal-original-heading');return;}if(ctx.sourcePath.startsWith(MEMBERS+'/')){for(const h of el.querySelectorAll('h2'))if(h.textContent.trim()==='Notes'&&!h.closest('.csr-member-card'))h.addClass('csr-original-notes-heading');return;}if(!ctx.sourcePath.startsWith(TRANCHES+'/'))return;const heading=[...el.querySelectorAll('h1')].find(h=>h.textContent==='Share tranche');if(!heading)return;const f=this.app.vault.getAbstractFileByPath(ctx.sourcePath);if(!f||el.querySelector('.csr-tranche-card'))return;const card=el.createDiv({cls:'csr-tranche-card'});heading.replaceWith(card);ctx.addChild(new JournalCard(card,this,f,'tranche'));});const changed=f=>{if(this.isManagedPath(f?.path))this.schedule();};this.registerEvent(this.app.vault.on('create',changed));this.registerEvent(this.app.vault.on('modify',changed));this.registerEvent(this.app.vault.on('delete',changed));this.registerEvent(this.app.vault.on('rename',(f,old)=>{if(this.isManagedPath(f?.path)||this.isManagedPath(old))this.schedule();}));this.app.workspace.onLayoutReady(()=>{this.schedule();this.startWorkspace(fresh).catch(e=>new Notice('Share Register startup: '+text(e.message||e)));});}
 
  renderOfficers(root,tools,summary,snapshot,menu,view){
   const officers=snapshot.officers||[],issues=snapshot.officerIssues||[];
@@ -849,7 +859,8 @@ module.exports=class CommunityShareRegister extends Plugin{
   const appearance=()=>this.openNativeSettings('appearance','Appearance');
   const settings=()=>this.openNativeSettings(this.manifest.id,'Community Share Register');
   this.registerRibbonIcons=[];
-  for(const [icon,label,action] of [['users','Open Share Register',home],['eye-off','Redacted view',()=>this.openRedactedView()],['database','Data management',()=>this.openRegisterPage('Data management')],['palette','Appearance',appearance],['settings','Share Register settings',settings],['arrow-left-right','Switch vault',e=>this.switchVault(e)]]){
+  this.ribbonActions=[['users','Open Share Register',home],['eye-off','Redacted view',()=>this.openRedactedView()],['database','Data management',()=>this.openRegisterPage('Data management')],['palette','Appearance',appearance],['settings','Share Register settings',settings],['arrow-left-right','Switch vault',e=>this.switchVault(e)]];
+  for(const [icon,label,action] of this.ribbonActions){
    const el=this.addRibbonIcon(icon,label,e=>{try{Promise.resolve(action(e)).catch(err=>new Notice(text(err.message||err)));}catch(err){new Notice(text(err.message||err));}});
    el?.classList.add('csr-ribbon-action','csr-ribbon-'+icon);if(el)this.registerRibbonIcons.push(el);
   }
@@ -862,14 +873,14 @@ module.exports=class CommunityShareRegister extends Plugin{
   this.applyDedicatedRibbon();
   if(typeof MutationObserver==='function'&&document.body){const observer=new MutationObserver(records=>{if(records.some(r=>r.target?.closest?.('.workspace-ribbon,.side-dock-actions,.ribbon-actions')||(this.registerRibbonIcons||[]).some(e=>r.target===e.parentElement)||[...r.addedNodes,...r.removedNodes].some(n=>n.matches?.('.workspace-ribbon,.side-dock-actions,.ribbon-actions,.side-dock-ribbon-action')||n.querySelector?.('.workspace-ribbon,.side-dock-actions,.ribbon-actions,.side-dock-ribbon-action'))))this.markNativeRibbonActions();});observer.observe(document.body,{childList:true,subtree:true});this.register?.(()=>observer.disconnect());}
   this.app.workspace?.onLayoutReady?.(()=>{if(this.stopped)return;this.dedicatedLayoutReady=true;this.applyDedicatedRibbon();});
-  if(this.app.workspace?.on)this.registerEvent(this.app.workspace.on('layout-change',()=>{if(this.dedicatedLayoutReady)this.collapseDedicatedSidebars(true);}));
+  if(this.app.workspace?.on)this.registerEvent(this.app.workspace.on('layout-change',()=>{if(this.dedicatedLayoutReady){this.mountDedicatedRail();this.collapseDedicatedSidebars(true);}}));
  }
  switchVault(event){
   this.redactionGuard();
   // The Vault profile opens the compact native menu; Open another vault opens
   // the manager instead. Anchor the real control to the ribbon for this click
   // because the left sidebar is normally collapsed in dedicated mode.
-  const anchor=this.registerRibbonIcons?.find(el=>el.classList.contains('csr-ribbon-arrow-left-right'));
+  const anchor=this.dedicatedRail?.querySelector?.('.csr-ribbon-arrow-left-right')||this.registerRibbonIcons?.find(el=>el.classList.contains('csr-ribbon-arrow-left-right'));
   const doc=anchor?.ownerDocument||globalThis.document;
   const profile=doc?.querySelector?.('.workspace-sidedock-vault-profile');
   const trigger=profile?.querySelector?.('.workspace-drawer-vault-switcher');
@@ -918,14 +929,91 @@ module.exports=class CommunityShareRegister extends Plugin{
  }
  applyDedicatedRibbon(){
   document.body.classList.toggle('csr-dedicated-workspace',!this.stopped&&this.journalSettings.dedicatedWorkspace!==false);this.markNativeRibbonActions();
-  if(this.dedicatedLayoutReady)this.collapseDedicatedSidebars();
+  if(this.dedicatedLayoutReady){this.mountDedicatedRail();this.collapseDedicatedSidebars();}
  }
- collapseDedicatedSidebars(knownOpenOnly=false){
+  // The native ribbon is off by default in new Obsidian vaults. Own the
+  // dedicated toolbar, not the host's preference or private configuration.
+  mountDedicatedRail(){
+   const enabled=!this.stopped&&this.journalSettings.dedicatedWorkspace!==false;
+   if(!enabled){this.removeDedicatedRail();return;}
+   const workspace=this.app.workspace?.containerEl;
+   const root=workspace?.matches?.('.workspace')?workspace:document.querySelector?.('.workspace');
+   if(!root?.prepend||!root.ownerDocument?.createElement||!this.ribbonActions?.length)return;
+   if(this.dedicatedRail?.parentElement===root)return;
+   this.removeDedicatedRail();
+   const rail=root.ownerDocument.createElement('nav');rail.className='csr-dedicated-rail';rail.setAttribute('aria-label','Share Register tools');
+   for(const [icon,label,action] of this.ribbonActions){
+    const button=rail.ownerDocument.createElement('button');button.type='button';button.className='csr-rail-button csr-ribbon-'+icon;button.setAttribute('aria-label',label);button.title=label;setIcon(button,icon);
+    button.addEventListener('click',e=>{try{Promise.resolve(action(e)).catch(err=>new Notice(text(err.message||err)));}catch(err){new Notice(text(err.message||err));}});
+    rail.appendChild(button);
+   }
+   root.prepend(rail);this.dedicatedRail=rail;document.body.classList.add('csr-owned-rail');
+  }
+  removeDedicatedRail(){this.dedicatedRail?.remove();this.dedicatedRail=null;document.body?.classList.remove('csr-owned-rail');}
+  collapseDedicatedSidebars(knownOpenOnly=false){
   if(this.stopped||this.journalSettings.dedicatedWorkspace===false||this.collapsingDedicatedSidebars)return;
   this.collapsingDedicatedSidebars=true;
   try{for(const split of [this.app.workspace?.leftSplit,this.app.workspace?.rightSplit]){if(!split||split.collapsed===true||(knownOpenOnly&&split.collapsed!==false))continue;split.collapse?.();}}finally{this.collapsingDedicatedSidebars=false;}
  }
- installReconciliationStatus(){
+  installUpdateChecks(){
+   const item=this.addStatusBarItem();item.addClass('csr-update-status');item.setAttr('role','button');item.setAttr('tabindex','0');item.setAttr('aria-label','Software update available');
+   setIcon(item.createSpan({cls:'csr-update-icon'}),'arrow-down-circle');item.createSpan({text:'Update available'});this.updateStatus=item;
+   const open=()=>{if(!this.redactionSession?.active)this.showUpdateDialog();};
+   item.addEventListener('click',open);item.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});this.refreshUpdateStatus();
+   this.addCommand({id:'check-software-updates',name:'Check for software updates',callback:()=>{if(!this.redactionSession?.active)this.checkForUpdates(true);}});
+   this.addCommand({id:'open-plugin-updates',name:'Open plugin updates',callback:()=>{if(!this.redactionSession?.active)this.openPluginUpdates();}});
+   // Check in the background after layout; retries are throttled even when offline.
+   const check=()=>{if(!this.stopped&&!this.redactionSession?.active&&this.journalSettings.autoUpdateChecks!==false)this.checkForUpdates(false);};
+   this.app.workspace.onLayoutReady(check);this.registerInterval(window.setInterval(check,60*60*1000));
+  }
+  availableUpdate(){const version=this.journalSettings.updateLatestVersion;return newerVersion(version,this.manifest.version)?version:null;}
+  refreshUpdateStatus(){this.updateStatus?.setAttr('data-available',this.availableUpdate()?'true':'false');}
+  async checkForUpdates(manual=false){
+   if(this.stopped||this.redactionSession?.active)return null;
+   if(!manual&&(this.journalSettings.autoUpdateChecks===false||Date.now()-(this.journalSettings.updateLastAttemptAt||0)<UPDATE_INTERVAL))return null;
+   if(this.updateInFlight){if(manual)new Notice('An update check is already in progress.');return null;}
+   this.updateInFlight=true;this.journalSettings.updateLastAttemptAt=Date.now();let timer;
+   try{
+    const response=await Promise.race([requestUrl({url:UPDATE_ENDPOINT,method:'GET',headers:{Accept:'application/vnd.github+json'},throw:false}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Update check timed out.')),15000);})]);
+    if(response.status!==200)throw Error('Release service unavailable.');
+    const version=releaseVersion(response.json);
+    if(this.stopped)return null;
+    this.journalSettings.updateLatestVersion=version;this.journalSettings.updateLastCheckedAt=Date.now();this.updateCheckFailed=false;
+    this.refreshUpdateStatus();
+    if(manual&&!this.redactionSession?.active){if(this.availableUpdate())this.showUpdateDialog();else new Notice('Community Share Register is up to date.');}
+    return version;
+   }catch(e){
+    if(!this.stopped){this.updateCheckFailed=true;if(manual&&!this.redactionSession?.active)new Notice('Could not check for updates. Try again when online.');}
+    return null;
+   }finally{
+    clearTimeout(timer);this.updateInFlight=false;
+    if(!this.stopped)try{await this.saveData(this.journalSettings);}catch(e){if(manual)new Notice('Could not save update check settings.');}
+   }
+  }
+  openPluginUpdates(){return this.openNativeSettings('community-plugins','Community plugins');}
+  showUpdateDialog(){
+   this.redactionGuard();const latest=this.availableUpdate();if(!latest)return;
+   const modal=new Modal(this.app);
+   modal.onOpen=()=>{
+    modal.titleEl.setText('Software update available');
+    new Setting(modal.contentEl).setName('Installed version').controlEl.createSpan({text:this.manifest.version});
+    new Setting(modal.contentEl).setName('Available version').controlEl.createSpan({text:latest});
+    modal.contentEl.createEl('p',{text:'In Community plugins, select Check for updates, then Update next to Community Share Register. Obsidian handles compatibility and installation.'});
+    modal.contentEl.createEl('a',{text:'What’s changed',href:UPDATE_REPO+'/blob/'+latest+'/CHANGELOG.md',cls:'external-link',attr:{target:'_blank',rel:'noopener noreferrer'}});
+    new Setting(modal.contentEl).addButton(b=>b.setButtonText('Later').onClick(()=>modal.close())).addButton(b=>b.setButtonText('Go to updates').setCta().onClick(async()=>{modal.close();await this.openPluginUpdates();}));
+   };
+   modal.onClose=()=>modal.contentEl.empty();modal.open();
+  }
+  renderUpdateSettings(el){
+   el.empty();new Setting(el).setName('Software updates').setHeading();
+   new Setting(el).setName('Installed version').controlEl.createSpan({text:this.manifest.version});
+   new Setting(el).setName('Automatically check for updates').setDesc('Checks public GitHub release information once a day. No register data is sent. The register works offline.').addToggle(t=>t.setValue(this.journalSettings.autoUpdateChecks!==false).onChange(async v=>{this.journalSettings.autoUpdateChecks=v;await this.saveData(this.journalSettings);if(v){await this.checkForUpdates(false);if(el.isConnected)this.renderUpdateSettings(el);}}));
+   const last=this.journalSettings.updateLastCheckedAt;
+   new Setting(el).setName('Last checked').setDesc(this.updateCheckFailed?'Last attempt unsuccessful. Try again when online.':this.availableUpdate()?'Version '+this.availableUpdate()+' is available.':'').controlEl.createSpan({text:updateTime(last)});
+   new Setting(el).setName('Check for updates').addButton(b=>b.setButtonText('Check now').onClick(async()=>{b.setDisabled(true);try{await this.checkForUpdates(true);}finally{if(el.isConnected)this.renderUpdateSettings(el);}})).addButton(b=>b.setButtonText('Go to updates').onClick(()=>this.openPluginUpdates()));
+   new Setting(el).setName('Release history').controlEl.createEl('a',{text:'View releases',href:UPDATE_REPO+'/releases',cls:'external-link',attr:{target:'_blank',rel:'noopener noreferrer'}});
+  }
+  installReconciliationStatus(){
   const disposal=this.addStatusBarItem();disposal.addClass('csr-disposal-status');disposal.setAttr('role','button');disposal.setAttr('tabindex','0');disposal.setAttr('aria-live','polite');disposal.setAttr('aria-label','Open outstanding membership disposals');
   this.disposalStatus=disposal;this.disposalLabel=disposal.createSpan({cls:'csr-status-label'});disposal.createSpan({cls:'csr-status-dot',attr:{'aria-hidden':'true'}});
   const openDisposals=()=>{if(this.redactionSession?.active)return;this.openRegisterPage('Reconciliation',undefined,undefined,undefined,{disposals:true}).catch(e=>new Notice(text(e.message||e)));};
@@ -1052,7 +1140,7 @@ module.exports=class CommunityShareRegister extends Plugin{
   this.readingMarked=next;
   document.body.classList.toggle('csr-protected-active',enabled&&this.isManagedPath(this.app.workspace.getActiveViewOfType(MarkdownView)?.file?.path));
  }
- onunload(){this.stopped=true;this.closeRedactedView();clearTimeout(this.timer);for(const el of this.readingMarked||[])el.classList.remove('csr-protected-document');document.body.classList.remove('csr-protected-active','csr-dedicated-workspace');for(const e of document.querySelectorAll?.('.csr-native-ribbon-action')||[])e.classList.remove('csr-native-ribbon-action');}
+ onunload(){this.stopped=true;this.removeDedicatedRail();this.closeRedactedView();clearTimeout(this.timer);for(const el of this.readingMarked||[])el.classList.remove('csr-protected-document');document.body.classList.remove('csr-protected-active','csr-dedicated-workspace');for(const e of document.querySelectorAll?.('.csr-native-ribbon-action')||[])e.classList.remove('csr-native-ribbon-action');}
  schedule(){if(this.stopped)return;this.statusEpoch=(this.statusEpoch||0)+1;this.setReconciliationStatus('checking');clearTimeout(this.timer);this.timer=setTimeout(()=>this.refresh().catch(e=>new Notice('Register refresh: '+text(e.message||e))),350);}
  async refresh(){if(this.redactionSession?.active||this.txBusy||this.stopped)return;if(this.busy){this.pending=true;return;}this.busy=true;const epoch=this.statusEpoch;try{const snapshot=await this.snapshot();if(this.stopped||this.txBusy||this.redactionSession?.active||epoch!==this.statusEpoch)return;this.setReconciliationStatus(reconciliationState(snapshot.rec));this.setDisposalStatus(snapshot.rec.disposals?.length||0);this.setMembershipStatus(snapshot.rec.membershipExceptions?.length||0);for(const l of this.app.workspace.getLeavesOfType(VIEW))await l.view.render(snapshot);}catch(e){if(!this.stopped&&epoch===this.statusEpoch&&!this.txBusy){this.setReconciliationStatus('error');this.setDisposalStatus(0);this.setMembershipStatus(0);}throw e;}finally{this.busy=false;if(this.pending){this.pending=false;this.schedule();}}}
  async read(f){const s=await this.app.vault.read(f);const m=s.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);if(!m)throw Error('Missing YAML frontmatter');const p=parseYaml(m[1]);if(!p||typeof p!=='object'||Array.isArray(p))throw Error('Invalid YAML');return p;}

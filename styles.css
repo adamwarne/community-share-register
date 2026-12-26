@@ -274,7 +274,7 @@ body.csr-dedicated-workspace .csr-ribbon-palette {order:2!important;}
 body.csr-dedicated-workspace .csr-ribbon-settings {order:3!important;}
 /* Operational exceptions are independent of three-way financial reconciliation. */
 :is(.csr-disposal-status,.csr-membership-status) {display:none!important;}
-body.csr-dedicated-workspace .status-bar > :not(.csr-reconciliation-status,.csr-disposal-status,.csr-membership-status) {display:none!important;}
+body.csr-dedicated-workspace .status-bar > :not(.csr-reconciliation-status,.csr-disposal-status,.csr-membership-status,.csr-update-status) {display:none!important;}
 body.csr-dedicated-workspace:not(.csr-redacted-active) .status-bar :is(.csr-disposal-status,.csr-membership-status)[data-pending="true"] {display:flex!important;align-items:center;gap:7px;order:0;margin-left:0;padding-inline:7px 10px;cursor:pointer;background:transparent;border:0;color:var(--text-muted);white-space:nowrap;}
 body.csr-dedicated-workspace:not(.csr-redacted-active) .status-bar .csr-reconciliation-status {order:1;margin-left:0;}
 :is(.csr-disposal-status,.csr-membership-status) .csr-status-dot {background:#c58b29;}
@@ -467,3 +467,17 @@ body.csr-redacted-active .csr-ribbon-arrow-left-right {display:none!important;}
 .csr-data-row .csr-danger-action:hover,.csr-backup-modal .csr-danger-action:hover {background:var(--background-modifier-hover);}
 .csr-repair-section {margin:16px 0;padding:12px 0;border-top:1px solid var(--background-modifier-border);}
 .csr-repair-section p {margin:0 0 8px;}
+
+/* Dedicated tools do not depend on Obsidian's native Show ribbon preference. */
+body.csr-dedicated-workspace.csr-owned-rail .workspace-ribbon.mod-left,
+body.csr-dedicated-workspace.csr-owned-rail .workspace-ribbon:has(.csr-ribbon-action) {display:none!important;}
+.csr-dedicated-rail {flex:0 0 44px;width:44px;align-self:stretch;order:-100;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;box-sizing:border-box;background:var(--background-secondary);border-right:1px solid var(--background-modifier-border);min-height:0;}
+.csr-dedicated-rail .csr-rail-button {display:flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;padding:6px;border:0;border-radius:6px;box-shadow:none;background:transparent;color:var(--icon-color,var(--text-muted));cursor:pointer;}
+.csr-dedicated-rail .csr-rail-button:hover {background:var(--background-modifier-hover);color:var(--text-normal);}
+.csr-dedicated-rail .csr-rail-button:focus-visible {outline:2px solid var(--interactive-accent);}
+.csr-dedicated-rail .csr-ribbon-arrow-left-right {margin-top:auto!important;padding-top:8px;}
+.csr-update-status {display:none!important;}
+body:not(.csr-redacted-active) .status-bar .csr-update-status[data-available="true"] {display:flex!important;gap:5px;align-items:center;order:0;color:var(--text-accent);cursor:pointer;white-space:nowrap;padding-inline:7px 10px;}
+.csr-update-status:focus-visible {outline:2px solid var(--interactive-accent);}
+.csr-update-icon {display:flex;align-items:center;}
+.csr-update-icon svg {width:14px;height:14px;}
