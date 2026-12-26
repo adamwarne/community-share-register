@@ -77,7 +77,7 @@ async function main(){
  await assert.rejects(transfer.save({tranche:'T1',member:'M',recipient:'P',quantity:'1',effective:'2020-02-01',reference:'Approved'}),/active recipient/);
  pending.p.transactionForm(ps,'ALLOCATE','M');await assert.rejects(lastModal.save({tranche:'T1',member:'P',quantity:'1',effective:'2020-02-01',reference:''}),/membership status/);
  // Historical allocation requires available capital; new issuance requires evidence.
- await pending.p.activateMembershipForm(pm);const activation=lastModal,initial={kind:'ALLOCATE',tranche:'T1',quantity:'10',effective:'2020-02-01',reference:'Committee',share_reference:'',holding_reference:'Certificate'};
+ await pending.p.activateMembershipForm(pm);assert.equal(lastModal.defs.find(d=>d.key==='kind').options[0][1],'Allocate issued shares');const activation=lastModal,initial={kind:'ALLOCATE',tranche:'T1',quantity:'10',effective:'2020-02-01',reference:'Committee',share_reference:'',holding_reference:'Certificate'};
  await assert.rejects(activation.save(initial),/exceeds available/);await assert.rejects(activation.save({...initial,kind:'ISSUE'}),/evidence required/);
  await activation.save({...initial,kind:'ISSUE',share_reference:'Approved new issue'});assert.equal(pending.members.get('P').status,'active');assert.equal(pending.members.get('P').holdings[0].quantity,10);assert.equal(pending.tranches.get('T1').issued,310);assert((await pending.p.snapshot()).rec.ok);
  await assert.rejects(activation.save({...initial,kind:'ISSUE',share_reference:'Approved new issue'}),/no longer pending/);

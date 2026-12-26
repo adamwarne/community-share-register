@@ -1150,17 +1150,28 @@ module.exports=class CommunityShareRegister extends Plugin{
  async change(f,fn){await this.app.fileManager.processFrontMatter(f,fn);this.schedule();}
  retentionForm(after){new Form(this,'Archive review period',[field('years','Years after membership end',this.journalSettings.archiveReviewYears??'')],async v=>{const n=integer(v.years,'years',1);if(n>100)throw Error('Maximum 100 years');this.journalSettings.archiveReviewYears=n;await this.saveData(this.journalSettings);if(after)await after();}).open();}
  async markMembershipActive(member,d,reference){await this.change(member.file,p=>{if(p.status!=='pending')throw Error('Membership changed.');p.status='active';p.member_since=d;p.activation_reference=text(reference).trim();activity(p,'Membership activated (effective '+d+')');});}
+ promptFirstTranche(){
+  this.redactionGuard();const modal=new Modal(this.app);
+  modal.onOpen=()=>{
+   modal.titleEl.setText('Activate membership');
+   modal.contentEl.createEl('p',{text:"A share tranche must be created before recording this member’s initial shareholding."});
+   modal.contentEl.createEl('p',{text:'Create the tranche, then return to Activate membership to record the initial holding.',cls:'csr-muted'});
+   new Setting(modal.contentEl).addButton(b=>b.setButtonText('Cancel').onClick(()=>modal.close())).addButton(b=>b.setButtonText('Create share tranche').setCta().onClick(()=>{modal.close();this.redactionGuard();this.trancheForm(null);}));
+  };
+  modal.onClose=()=>modal.contentEl.empty();modal.open();
+ }
  async activateMembershipForm(m,after){
   const original=await this.snapshot(),member=original.members.find(x=>x.id===m.id);
   if(!pendingMember(member))throw Error('Membership is no longer pending.');
   const total=memberTotals(member,original.tranches).quantity;
+  if(total===0&&!original.tranches.length&&reconciliationState(original.rec)==='unconfigured'){this.promptFirstTranche();return;}
   if(total===null||original.rec.issues.length)throw Error('Resolve data integrity exceptions before activation.');
   const existing=total>0,ts=original.tranches.filter(t=>original.journals.get(t.id)?.state);
   if(!existing&&!ts.length)throw Error('Create a share tranche before activating membership.');
   const defs=[field('effective','Membership effective date (YYYY-MM-DD)',member.memberSince||today()),field('reference',refLabel(this.journalSettings,'ACTIVATE','Approval reference'))];
   if(existing)defs.push(field('existing','Registered shares',countLabel(total),{readOnly:true}));
-  else defs.push(field('kind','Initial holding','ALLOCATE',{options:[['ALLOCATE','Allocate previously issued shares'],['ISSUE','Record new issuance']]}),field('tranche','Share tranche',ts[0].id,{options:ts.map(t=>[t.id,t.name||t.id])}),field('quantity','Initial shares','',{inputMode:'numeric'}),field('holding_reference','Holding reference (optional)'),field('share_reference',evidenceRequired(this.journalSettings,'ALLOCATE')?'Share transaction evidence (required)':'Share transaction evidence (required for issuance)','',{full:true}));
-  const preview=v=>{if(existing)return 'Confirm the membership application has been accepted and the minimum share requirement satisfied. Existing holdings are unchanged.';const t=ts.find(x=>x.id===v.tranche),r=original.rec.rows.find(x=>x.id===v.tranche);let q;try{q=integer(v.quantity,'initial shares',1);}catch(e){return e.message;}return (v.kind==='ISSUE'?'New issuance increases issued capital.':'Allocation uses previously issued shares. Available: '+countLabel(Math.max(0,r?.difference||0))+'.')+' Initial holding: '+countLabel(q)+' shares · '+money(capital(q,t?.nominal))+'. Confirm membership and any share approvals are satisfied.';};
+  else defs.push(field('kind','Initial holding','ALLOCATE',{options:[['ALLOCATE','Allocate issued shares'],['ISSUE','Record new issuance']]}),field('tranche','Share tranche',ts[0].id,{options:ts.map(t=>[t.id,t.name||t.id])}),field('quantity','Initial shares','',{inputMode:'numeric'}),field('holding_reference','Holding reference (optional)'),field('share_reference',evidenceRequired(this.journalSettings,'ALLOCATE')?'Share transaction evidence (required)':'Share transaction evidence (required for issuance)','',{full:true}));
+  const preview=v=>{if(existing)return 'Confirm the membership application has been accepted and the minimum share requirement satisfied. Existing holdings are unchanged.';const t=ts.find(x=>x.id===v.tranche),r=original.rec.rows.find(x=>x.id===v.tranche);let q;try{q=integer(v.quantity,'initial shares',1);}catch(e){return e.message;}return (v.kind==='ISSUE'?'New issuance increases issued capital.':'Allocation uses issued shares. Available: '+countLabel(Math.max(0,r?.difference||0))+'.')+' Initial holding: '+countLabel(q)+' shares · '+money(capital(q,t?.nominal))+'. Confirm membership and any share approvals are satisfied.';};
   new Form(this,'Activate membership',defs,v=>this.locked(async()=>{
    const fresh=await this.snapshot(),current=fresh.members.find(x=>x.id===m.id),d=date(v.effective),reference=text(v.reference).trim();
    if(!pendingMember(current))throw Error('Membership is no longer pending.');if(!d||d>today())throw Error('Enter a completed effective date.');
@@ -1171,7 +1182,7 @@ module.exports=class CommunityShareRegister extends Plugin{
     const type=v.kind,t=fresh.tranches.find(x=>x.id===v.tranche),g=fresh.journals.get(v.tranche),r=fresh.rec.rows.find(x=>x.id===v.tranche),q=integer(text(v.quantity),'initial shares',1),shareRef=text(v.share_reference).trim();
     if(!['ALLOCATE','ISSUE'].includes(type)||!t||!g?.state||!r||capital(q,t.nominal)===null)throw Error('Select a valid tranche and initial holding.');
     if(evidenceRequired(this.journalSettings,type)&&!shareRef)throw Error('Share transaction evidence required.');
-    if(type==='ALLOCATE'&&q>r.difference)throw Error('Initial allocation exceeds available previously issued shares. Select new issuance only if authorised.');
+    if(type==='ALLOCATE'&&q>r.difference)throw Error('Initial allocation exceeds available issued shares. Select new issuance only if authorised.');
     if(type==='ISSUE'&&!fresh.rec.ok)throw Error('Resolve capital allocation differences before issuing new shares.');
     const e=await this.txEvent(t.id,g.events.length+1,type,{member_id:current.id,quantity:q,effective:d,acquired:d,reference:shareRef,...(text(v.holding_reference).trim()?{holding_reference:text(v.holding_reference).trim()}:{})},fresh);
     const next=J.replay([...g.events,e],t.id);if(capital(next.issued-next.cancelled,t.nominal)===null)throw Error('Invalid resulting capital.');

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.10 — first-member activation guidance
+
+- In a clean register without a share tranche, guide pending-member activation to the Add share tranche form instead of reporting a data integrity exception; real integrity exceptions still block activation.
+- Simplify the activation wording to “Allocate issued shares”. Allocation and new issuance rules are unchanged.
+
 ## 0.6.9 — dedicated toolbar and software updates
 
 - Provide a dedicated six-icon toolbar independently of the host ribbon preference, including clean installations where Obsidian hides its native ribbon. Normal mode and the host preference are unchanged.
