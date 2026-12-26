@@ -2,7 +2,7 @@
 
 Manage a community society's share register in a local Obsidian vault. Designed for volunteer committees that want to retain control of their records rather than depend on a hosted register service.
 
-**Early public release (0.6.2), pending Community directory approval. Desktop only.** Use a separate vault, backed up regularly. Test with fictional data before relying on it for live records.
+**Early public release. Desktop only.** Use a separate vault, backed up regularly. Test with fictional data before relying on it for live records.
 
 ## What it does
 
@@ -16,9 +16,9 @@ Manage a community society's share register in a local Obsidian vault. Designed 
 ## Installation and first use
 
 1. Install Obsidian desktop 1.15.1 or later. Create a new, separate vault for the register.
-2. For manual installation before the plugin is listed, copy **main.js**, **manifest.json** and **styles.css** into `.obsidian/plugins/community-share-register/` inside that vault. Enable Community plugins and then Community Share Register. Restart if necessary. Once publicly listed, use Obsidian's Community plugins browser instead.
+2. Install Community Share Register from Obsidian’s Community plugins browser. For manual installation, copy **main.js**, **manifest.json** and **styles.css** into `.obsidian/plugins/community-share-register/` inside that vault. Enable Community plugins and then Community Share Register. Restart if necessary.
 3. Open the command palette and select **Open Share Register**. If the ribbon is hidden, use Obsidian Settings → Interface → Show ribbon.
-4. Open **Share Register settings**. Enter the organisation name and optionally upload supporting documents. In Workspace, enable **Dedicated workspace** and **Protect managed files** if you want the simplified, register-focused experience. They are off initially for new installations; existing preferences are preserved. An unchanged default Welcome.md may be removed explicitly from settings, not automatically.
+4. Open **Share Register settings**. Enter the organisation name and optionally upload supporting documents. In Workspace, enable **Dedicated workspace** and **Protect managed files** if you want the simplified, register-focused experience. Dedicated workspace is enabled automatically only on first activation in an empty or unchanged Welcome-only vault. Protect managed files remains opt-in on new installations; existing preferences are preserved. The stock Welcome and Graph tabs are closed on first activation in a new empty vault; the note is not deleted and Graph remains available in Obsidian. An unchanged default Welcome.md may be removed explicitly from settings.
 5. To explore the workflows, generate fictional demonstration records from Data management in a separate empty test vault. Do not generate demonstration data in your live register.
 6. Add your real member and tranche records in your live vault. Reconcile and make a verified backup before switching to live operations.
 

@@ -21,3 +21,9 @@ Official instructions: https://docs.obsidian.md/plugins/releasing/submit-plugin 
 - Confirm fresh install, unload and upgrades on current stable Obsidian desktop. Confirm limitations and readme match actual behaviour. Verify no personal data or credentials in release assets.
 
 - In a disposable vault, simulate a valid journal with stale member holdings/tranche totals; check that Repair register appears only for repairable mismatches, requires a recovery backup and preserves journal bytes. Confirm missing/invalid journals and ordinary allocation gaps do not expose Repair register. Clear register: verify counts, wrong confirmation, backup cancellation, successful reset, organisation/attachment/unrelated-file preservation and demo generation again. Restore the saved pre-clear backup.
+
+## Staging and user acceptance
+
+Push candidate changes to the `staging` branch. The Test workflow runs the cross-platform regression suite and uploads the three installable plugin assets as `community-share-register-uat` after the Linux tests pass. Download from the run's Artifacts section (sign into GitHub), extract, and copy only main.js, manifest.json and styles.css into a dedicated test vault's plugin folder. Restart Obsidian or disable/re-enable the plugin. Preserve data.json and all vault records. For first-run testing, use a new disposable vault with no previous plugin settings. Do not sync or commit live register data.
+
+After acceptance and successful CI, promote the accepted commit to main and run the Release workflow. No production release is created by staging pushes.

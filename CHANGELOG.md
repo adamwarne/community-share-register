@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3 — first-run experience
+
+- Open a focused register workspace automatically in an empty or stock Welcome-only vault; collapse both sidebars and close default Welcome and Graph tabs without deleting notes or disabling core features.
+- Preserve populated vault layouts and existing plugin preferences.
+- Show a neutral Not yet configured reconciliation state before the first valid tranche; genuine integrity and capital exceptions remain visible.
+
 ## 0.6.2 — reproducible build layout
 
 - Separate readable plugin source from generated root installation file.

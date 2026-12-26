@@ -142,7 +142,7 @@ function contactDetails(v={}){v=v&&typeof v==='object'?v:{};const [first='',...r
 const ADDRESS_FIELDS=['address_line_1','address_line_2','postal_code'];
 function addressValues(v){const c=contactDetails(v);return Object.fromEntries(ADDRESS_FIELDS.map(k=>[k,c[k].replace(/\r?\n/g,', ')]));}
 function sameAddress(a,b){const norm=(v,k)=>text(v).trim().toLowerCase().replace(/\s+/g,k==='postal_code'?'':' ');const x=addressValues(a),y=addressValues(b);return !!x.address_line_1.trim()&&ADDRESS_FIELDS.every(k=>norm(x[k],k)===norm(y[k],k));}
-function reconciliationState(r){if(!r)return 'unknown';if(r.ok&&r.rows?.length)return 'ok';if(!r.rows?.length&&r.issues?.length===1&&r.issues[0]==='No valid share tranches recorded.')return 'unknown';return 'error';}
+function reconciliationState(r){if(!r)return 'unknown';if(r.ok&&r.rows?.length)return 'ok';if(!r.rows?.length&&r.issues?.length===1&&r.issues[0]==='No valid share tranches recorded.')return 'unconfigured';return 'error';}
 function contactFields(v={},extra={}){return CONTACT_FIELDS.map(([key,label])=>field(key,label,text(v[key]??'').replace(/\r?\n/g,', '),{...extra,...(key==='email'?{inputMode:'email'}:key==='phone'?{inputMode:'tel'}:{})}));}
 function noticeDetails(p={},email=''){
  const purpose=text(p.email_notice_purpose).trim(),accepted=typeof p.email_notices_accepted==='boolean'?p.email_notices_accepted:!!purpose;
@@ -673,13 +673,13 @@ class RegisterView extends ItemView{
  else if(this.page==='Officers'){this.plugin.renderOfficers(root,tools,summary,snapshot,recordMenu,this);}
  else if(this.page==='Share tranches'){summary.setText(`${tranches.length} share tranches`);button(tools,'+ Add tranche',()=>this.plugin.trancheForm(),true);const totals=tranches.map(trancheTotals);const invalid=rec.issues.some(e=>e.startsWith(TRANCHES+'/')||e.includes('duplicate tranche ID'));const rows=tranches.map((t,i)=>[td=>recordLink(td,t.name||t.id,t.file,t.id),countLabel(t.issued),countLabel(t.cancelled),countLabel(totals[i].quantity),money(t.nominal),money(t.price),money(totals[i].pence),td=>recordMenu(td,[['Open tranche',()=>this.plugin.openMember(t.file)],['Edit tranche',()=>this.plugin.trancheForm(t)]],`Actions for ${t.name||t.id}`)]);rows.push(['Total',invalid?'—':countLabel(safeSum(tranches.map(t=>t.issued))),invalid?'—':countLabel(safeSum(tranches.map(t=>t.cancelled))),invalid?'—':countLabel(safeSum(totals.map(t=>t.quantity))),'','',invalid?'—':money(safeSum(totals.map(t=>t.pence))),'']);table(root,['Tranche','Issued','Cancelled','Outstanding','Nominal value per share','Issue price','Outstanding capital','Actions'],rows).addClass('csr-tranche-totals');}
  else if(this.page==='Transactions'){summary.setText(`${transactionRows(snapshot).length} transactions`);await this.plugin.showTransactions(root,tools,snapshot);}
- else if(this.page==='Reconciliation'){summary.setText(rec.ok?'Reconciled':'Exceptions / incomplete register');this.plugin.showReconciliation(root,rec);}
+ else if(this.page==='Reconciliation'){summary.setText(rec.ok?'Reconciled':reconciliationState(rec)==='unconfigured'?'Not yet configured':'Exceptions / incomplete register');this.plugin.showReconciliation(root,rec);}
  else if(this.page==='Data management'){root.addClass('csr-admin-body');const settings=this.plugin.journalSettings;const card=(title,desc,label,action)=>{const row=root.createDiv({cls:'csr-data-row'});const detail=row.createDiv();detail.createEl('h4',{text:title});detail.createEl('p',{text:desc,cls:'csr-muted'});if(label){const b=button(row,label,action);if(title==='Clear register')b.addClass('csr-danger-action');}};card('Backups',settings.lastBackupAt?'Last successful backup: '+timestampLabel(settings.lastBackupAt):'No backup recorded.','Create backup',()=>new BackupModal(this.plugin,false).open());card('Restore','Inspect and restore a previously saved backup.','Restore backup',()=>new BackupModal(this.plugin,true).open());const hasRecords=this.plugin.registerRecordFiles().length>0;if(!hasRecords)card('Demonstration data','Create fictional members and tranches in an empty register.','Generate data',()=>this.plugin.demoForm());else card('Clear register','Remove members, officers, share tranches and transactions after creating a recovery backup.','Clear register',()=>this.plugin.clearRegisterForm());}
  else {root.createEl('p',{text:'Export the share register as CSV (one row per holding, including members without holdings).'});button(tools,'Export officers CSV',()=>this.plugin.exportOfficersCSV());button(tools,'Export CSV',()=>this.plugin.exportCSV(),true);}
- if(rec.issues.length&&this.page!=='Reconciliation'&&!admin)root.createEl('p',{text:`${rec.issues.length} validation issue(s); see Reconciliation.`,cls:'csr-error'});root.scrollTop=oldScroll;
+ if(reconciliationState(rec)==='error'&&rec.issues.length&&this.page!=='Reconciliation'&&!admin)root.createEl('p',{text:`${rec.issues.length} validation issue(s); see Reconciliation.`,cls:'csr-error'});root.scrollTop=oldScroll;
  }
 }
-// Fresh installs do not change native workspace behaviour without consent.
+// First-run setup enables the dedicated workspace only in a new empty vault.
 function registerSettings(saved){
  const fresh=!saved||Object.keys(saved).length===0;
  return {maxTransactions:2000,maxBytes:1048576,protectManagedFiles:!fresh,dedicatedWorkspace:!fresh,archiveReviewYears:6,requireMembershipEvidence:false,requireAllocationEvidence:false,requireDisposalEvidence:true,...saved};
@@ -942,7 +942,7 @@ module.exports=class CommunityShareRegister extends Plugin{
  }
  setMembershipStatus(count){if(!this.membershipStatus)return;const n=Number.isSafeInteger(count)&&count>0?count:0;this.membershipStatus.setAttr('data-pending',n?'true':'false');this.membershipLabel.setText(n?n+' membership '+(n===1?'exception':'exceptions'):'');}
  setDisposalStatus(count){if(!this.disposalStatus)return;const n=Number.isSafeInteger(count)&&count>0?count:0;this.disposalStatus.setAttr('data-pending',n?'true':'false');this.disposalLabel.setText(n?n+' '+(n===1?'member':'members')+' awaiting disposal':'');}
- setReconciliationStatus(state){if(!this.reconciliationStatus)return;this.reconciliationStatus.setAttr('data-state',state);this.reconciliationLabel.setText({ok:'Reconciled',error:'Reconciliation required',unknown:'Not reconciled',checking:'Checking reconciliation…'}[state]||'Not reconciled');}
+ setReconciliationStatus(state){if(!this.reconciliationStatus)return;this.reconciliationStatus.setAttr('data-state',state);this.reconciliationLabel.setText({ok:'Reconciled',error:'Reconciliation required',unknown:'Not reconciled',unconfigured:'Not yet configured',checking:'Checking reconciliation…'}[state]||'Not reconciled');}
  async openNativeSettings(id,label){
   this.redactionGuard();
   // Obsidian currently exposes this dialog navigation via its internal API.
@@ -963,11 +963,25 @@ module.exports=class CommunityShareRegister extends Plugin{
  }
  async initialSetup(){
   if(this.stopped||this.journalSettings.initialSetupComplete)return false;
-  const files=this.app.vault.getMarkdownFiles();
-  this.journalSettings.initialSetupComplete=true;await this.saveData(this.journalSettings);
-  new Notice('Share Register: open it from the command palette. Enable Dedicated workspace and Protect managed files in Share Register settings if desired.',12000);
-  if(files.some(f=>f.path!=='Welcome.md'))return false;
-  await this.activate({collapse:false});return true;
+  const vault=this.app.vault,workspace=this.app.workspace;
+  const files=typeof vault.getFiles==='function'?vault.getFiles():vault.getMarkdownFiles();
+  const welcome=files.find(f=>f.path==='Welcome.md');
+  // Do not change any existing workspace with user-created content, including attachments.
+  const empty=files.every(f=>f.path==='Welcome.md')&&(!welcome||defaultWelcome(await vault.read(welcome)));
+  if(this.stopped)return false;
+  this.journalSettings.initialSetupComplete=true;
+  if(empty)this.journalSettings.dedicatedWorkspace=true;
+  await this.saveData(this.journalSettings);
+  if(!empty){
+   new Notice('Share Register: open it from the command palette. Enable Dedicated workspace and Protect managed files in Share Register settings if desired.',12000);
+   return false;
+  }
+  this.applyDedicatedRibbon();
+  // Close default workspace tabs, not the core Graph feature or Welcome file.
+  for(const leaf of workspace.getLeavesOfType('graph'))leaf.detach();
+  const register=await this.activate({collapse:true});
+  if(register&&welcome)for(const leaf of workspace.getLeavesOfType('markdown'))if(leaf!==register&&leaf.view?.file?.path==='Welcome.md')leaf.detach();
+  return true;
  }
  async removeDefaultWelcome(){
   this.redactionGuard();
@@ -1175,7 +1189,7 @@ module.exports=class CommunityShareRegister extends Plugin{
    if(after)await after();
   });
  }
- showReconciliation(el,r){el.createEl('h3',{text:r.ok?'Reconciled — three-way':r.issues.length?'Data integrity exceptions':'Capital allocation differences',cls:r.ok?'csr-ok':'csr-error'});table(el,['Tranche','Issued','Cancelled','Outstanding','Registered','Journal','Difference','Outstanding capital','Registered capital','Capital difference'],r.rows.map(x=>[x.id,x.issued,x.cancelled,x.outstanding,x.registered,x.journal??'Missing',x.difference,money(capital(x.outstanding,x.nominal)),money(capital(x.registered,x.nominal)),money(x.difference*x.nominal)]));el.createEl('p',{text:'Difference = outstanding less registered. Negative means overallocated. Allocation and correction remain available if journal and record integrity checks pass.',cls:'csr-muted'});for(const e of r.issues)el.createEl('p',{text:e,cls:'csr-error'});if(r.repairableTranches?.length){const recovery=el.createDiv({cls:'csr-repair-section'});recovery.createEl('p',{text:'The transaction journal is valid, but some saved holdings or tranche totals differ. Repair restores those records from the journal without changing transactions.',cls:'csr-muted'});button(recovery,'Repair register',()=>this.repairRegisterForm());}else if(r.issues.length&&!(r.issues.length===1&&!r.rows.length&&r.issues[0]==='No valid share tranches recorded.'))el.createEl('p',{text:'Resolve the integrity issues above before recording transactions. If the journal or records are damaged, inspect a known-good backup in Data management.',cls:'csr-muted'});if(r.membershipExceptions?.length){const section=el.createDiv({cls:'csr-membership-exceptions'});section.createEl('h3',{text:'Membership exceptions',cls:'csr-disposal-heading'});section.createEl('p',{text:'Pending applications with registered holdings. Review membership approval or correct an erroneous allocation. These holdings remain in financial reconciliation.',cls:'csr-muted'});table(section,['Member','Shares','Nominal value'],r.membershipExceptions.map(x=>[td=>navigationLink(td,x.member.name||x.member.id,()=>this.openMember(x.member.file)),countLabel(x.quantity),money(x.pence)]));}if(r.disposals?.length){const section=el.createDiv({cls:'csr-disposal-section'});section.createEl('h3',{text:'Membership disposal required',cls:'csr-disposal-heading'});table(section,['Member','Shares','Nominal value','Loan outstanding'],r.disposals.map(x=>[td=>navigationLink(td,x.member.name||x.member.id,()=>this.openMember(x.member.file)),countLabel(x.quantity),money(x.pence),money(safeSum(x.loans.map(e=>e.loan_pence)))]));}}
+ showReconciliation(el,r){if(reconciliationState(r)==='unconfigured'){el.createEl('h3',{text:'Not yet configured',cls:'csr-muted'});el.createEl('p',{text:'Add a share tranche to begin reconciliation.',cls:'csr-muted'});return;}el.createEl('h3',{text:r.ok?'Reconciled — three-way':r.issues.length?'Data integrity exceptions':'Capital allocation differences',cls:r.ok?'csr-ok':'csr-error'});table(el,['Tranche','Issued','Cancelled','Outstanding','Registered','Journal','Difference','Outstanding capital','Registered capital','Capital difference'],r.rows.map(x=>[x.id,x.issued,x.cancelled,x.outstanding,x.registered,x.journal??'Missing',x.difference,money(capital(x.outstanding,x.nominal)),money(capital(x.registered,x.nominal)),money(x.difference*x.nominal)]));el.createEl('p',{text:'Difference = outstanding less registered. Negative means overallocated. Allocation and correction remain available if journal and record integrity checks pass.',cls:'csr-muted'});for(const e of r.issues)el.createEl('p',{text:e,cls:'csr-error'});if(r.repairableTranches?.length){const recovery=el.createDiv({cls:'csr-repair-section'});recovery.createEl('p',{text:'The transaction journal is valid, but some saved holdings or tranche totals differ. Repair restores those records from the journal without changing transactions.',cls:'csr-muted'});button(recovery,'Repair register',()=>this.repairRegisterForm());}else if(r.issues.length&&!(r.issues.length===1&&!r.rows.length&&r.issues[0]==='No valid share tranches recorded.'))el.createEl('p',{text:'Resolve the integrity issues above before recording transactions. If the journal or records are damaged, inspect a known-good backup in Data management.',cls:'csr-muted'});if(r.membershipExceptions?.length){const section=el.createDiv({cls:'csr-membership-exceptions'});section.createEl('h3',{text:'Membership exceptions',cls:'csr-disposal-heading'});section.createEl('p',{text:'Pending applications with registered holdings. Review membership approval or correct an erroneous allocation. These holdings remain in financial reconciliation.',cls:'csr-muted'});table(section,['Member','Shares','Nominal value'],r.membershipExceptions.map(x=>[td=>navigationLink(td,x.member.name||x.member.id,()=>this.openMember(x.member.file)),countLabel(x.quantity),money(x.pence)]));}if(r.disposals?.length){const section=el.createDiv({cls:'csr-disposal-section'});section.createEl('h3',{text:'Membership disposal required',cls:'csr-disposal-heading'});table(section,['Member','Shares','Nominal value','Loan outstanding'],r.disposals.map(x=>[td=>navigationLink(td,x.member.name||x.member.id,()=>this.openMember(x.member.file)),countLabel(x.quantity),money(x.pence),money(safeSum(x.loans.map(e=>e.loan_pence)))]));}}
  // Prefer Electron's desktop Save As dialog; on versions where the native
  // bridge is unavailable, use an explicit absolute-path Save As form.
  async chooseCSVPath(defaultPath){
@@ -1333,7 +1347,7 @@ module.exports=class CommunityShareRegister extends Plugin{
   const chosen=await this.chooseBackupPath(path.join(folder,label+'-'+stamp+'.'+ext),ext);if(!chosen)return null;
   const dest=validateArchivePath(chosen,ext),realParent=await fs.realpath(path.dirname(dest)),base=this.app.vault.adapter?.getBasePath?.();
   if(base){const relative=path.relative(await fs.realpath(base),realParent);if(relative===''||(!relative.startsWith('..'+path.sep)&&relative!=='..'&&!path.isAbsolute(relative)))throw Error('Save backups outside the vault.');}
-  this.redactionGuard();const zip=Backup.encode(capture.records,capture.config,capture.summary,this.manifest?.version||'0.6.2');const data=password?await Backup.encrypt(zip,password):zip;
+  this.redactionGuard();const zip=Backup.encode(capture.records,capture.config,capture.summary,this.manifest?.version||'0.6.3');const data=password?await Backup.encrypt(zip,password):zip;
   let created=false;try{const handle=await fs.open(dest,'wx',0o600);created=true;try{await handle.writeFile(data);await handle.sync();}finally{await handle.close();}const actual=await fs.readFile(dest);if(!actual.equals(data))throw Error('Written backup verification failed.');Backup.decode(password?await Backup.decrypt(actual,password):actual);}catch(e){if(created)await fs.unlink(dest).catch(()=>{});throw e;}
   return dest;
  }
@@ -1427,7 +1441,7 @@ module.exports=class CommunityShareRegister extends Plugin{
   }catch(e){throw Error('Transfer stopped after '+completed+' fully projected tranche(s). '+(memberCreated?'Recipient member has been created. ':'')+'Inspect transaction history and Reconciliation before retrying; a journal may already have been committed. '+text(e.message||e));}
   if(after)await after();new Notice('Nominee transfer recorded across '+completed+' tranche(s).');
  });}
- async showTransactions(root,tools,s){const options={all:true,state:this.transactionViewerState};button(tools,'Export CSV',()=>options.exportAction());const txButton=button(tools,'+ Record transaction',()=>{const menu=new Menu();for(const [label,type] of [['Allocate shares','ALLOCATE'],['Correct allocation','CORRECTION'],['Record issuance','ISSUE'],['Record withdrawal','WITHDRAWAL'],['Record donation','DONATION'],['Record transfer','TRANSFER'],['Convert to loan','LOAN_CONVERSION']])menu.addItem(item=>item.setTitle(label).onClick(()=>this.transactionForm(s,type)));const r=txButton.getBoundingClientRect();menu.showAtPosition({x:r.left,y:r.top});},true);txButton.setAttr('aria-haspopup','menu');if(s.rec.issues.length)root.createEl('p',{text:'Register has validation exceptions. Invalid journals may be excluded from this view; inspect Reconciliation.',cls:'csr-error'});journalViewer(root,this,transactionRows(s),options);}
+ async showTransactions(root,tools,s){const options={all:true,state:this.transactionViewerState};button(tools,'Export CSV',()=>options.exportAction());const txButton=button(tools,'+ Record transaction',()=>{const menu=new Menu();for(const [label,type] of [['Allocate shares','ALLOCATE'],['Correct allocation','CORRECTION'],['Record issuance','ISSUE'],['Record withdrawal','WITHDRAWAL'],['Record donation','DONATION'],['Record transfer','TRANSFER'],['Convert to loan','LOAN_CONVERSION']])menu.addItem(item=>item.setTitle(label).onClick(()=>this.transactionForm(s,type)));const r=txButton.getBoundingClientRect();menu.showAtPosition({x:r.left,y:r.top});},true);txButton.setAttr('aria-haspopup','menu');if(reconciliationState(s.rec)==='error'&&s.rec.issues.length)root.createEl('p',{text:'Register has validation exceptions. Invalid journals may be excluded from this view; inspect Reconciliation.',cls:'csr-error'});journalViewer(root,this,transactionRows(s),options);}
  journalSettingsForm(){new Form(this,'Journal rollover settings',[field('count','Maximum records per file',this.journalSettings.maxTransactions),field('bytes','Maximum bytes per file',this.journalSettings.maxBytes)],async v=>{this.journalSettings={...this.journalSettings,maxTransactions:integer(v.count,'records',2),maxBytes:integer(v.bytes,'bytes',4096)};await this.saveData(this.journalSettings);}).open();}
 
 
