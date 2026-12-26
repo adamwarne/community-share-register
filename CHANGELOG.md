@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.7 — managed record navigation
+
+- Hide the duplicate native file-path breadcrumbs and history arrows on rendered member, tranche and journal records in Dedicated workspace. Keep the register breadcrumbs, tabs, ordinary notes and normal workspace unchanged.
+
 ## 0.6.6 — register navigation polish
 
 - Hide the native history arrows in the dedicated Share Register view, without affecting ordinary Obsidian views or the normal workspace.
