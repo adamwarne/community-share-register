@@ -40,6 +40,10 @@ This plugin supports record-keeping, not automatic payments, legal approval or e
 
 CSV import, AirRegister migration, configurable society rules, interest distributions, attestation campaigns, off-site backup and online register synchronisation are planned separately.
 
+## Feature requests and feedback
+
+See the [planned enhancements and feature requests](https://github.com/adamwarne/community-share-register/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement). If a feature would help your society, add a 👍 reaction to its issue or share a practical use case in a comment. You can also [suggest a new feature](https://github.com/adamwarne/community-share-register/issues/new/choose) or email [share-register@cottinghamshop.co.uk](mailto:share-register@cottinghamshop.co.uk) if you prefer not to use GitHub. Please do not include members’ personal details. These proposals are not release commitments; community feedback will help inform priorities.
+
 ## Development
 
 The readable JavaScript in `src/main.js` is the actual plugin source. No bundler or third-party dependencies are required. `npm ci` followed by `npm run build` generates the root `main.js` and the three identical installation assets in `dist/`. See [Contributing](CONTRIBUTING.md) and [release process](docs/RELEASE.md). Run `npm run check` and `npm test` with Node.js 18 or newer and Python 3 (`python3` on macOS/Linux; `python` on Windows). The tests simulate Obsidian APIs and exercise real local ZIP/crypto/file operations; they do not replace desktop testing.
