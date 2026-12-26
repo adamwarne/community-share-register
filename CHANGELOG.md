@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.5 — member creation fix
+
+- Open the Add member form with empty contact fields when the member list passes a null record; preserve existing values during edits. Test the same invocation used by the member list, including saving and refreshing the view.
+
 ## 0.6.4 — simpler tranche creation
 
 - Label the opening quantity Shares issued and initialise cancelled shares to zero. Existing records, cancellation transactions and evidenced opening-capital corrections are unchanged.

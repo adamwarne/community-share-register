@@ -1,6 +1,6 @@
 {
   "name": "community-share-register",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "private": true,
   "description": "Local Markdown-based community share register for Obsidian",
   "scripts": {

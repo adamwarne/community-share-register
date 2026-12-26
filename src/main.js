@@ -143,7 +143,7 @@ const ADDRESS_FIELDS=['address_line_1','address_line_2','postal_code'];
 function addressValues(v){const c=contactDetails(v);return Object.fromEntries(ADDRESS_FIELDS.map(k=>[k,c[k].replace(/\r?\n/g,', ')]));}
 function sameAddress(a,b){const norm=(v,k)=>text(v).trim().toLowerCase().replace(/\s+/g,k==='postal_code'?'':' ');const x=addressValues(a),y=addressValues(b);return !!x.address_line_1.trim()&&ADDRESS_FIELDS.every(k=>norm(x[k],k)===norm(y[k],k));}
 function reconciliationState(r){if(!r)return 'unknown';if(r.ok&&r.rows?.length)return 'ok';if(!r.rows?.length&&r.issues?.length===1&&r.issues[0]==='No valid share tranches recorded.')return 'unconfigured';return 'error';}
-function contactFields(v={},extra={}){return CONTACT_FIELDS.map(([key,label])=>field(key,label,text(v[key]??'').replace(/\r?\n/g,', '),{...extra,...(key==='email'?{inputMode:'email'}:key==='phone'?{inputMode:'tel'}:{})}));}
+function contactFields(v={},extra={}){return CONTACT_FIELDS.map(([key,label])=>field(key,label,text(v?.[key]??'').replace(/\r?\n/g,', '),{...extra,...(key==='email'?{inputMode:'email'}:key==='phone'?{inputMode:'tel'}:{})}));}
 function noticeDetails(p={},email=''){
  const purpose=text(p.email_notice_purpose).trim(),accepted=typeof p.email_notices_accepted==='boolean'?p.email_notices_accepted:!!purpose;
  const override=text(p.email_notice_address).trim();
@@ -1347,7 +1347,7 @@ module.exports=class CommunityShareRegister extends Plugin{
   const chosen=await this.chooseBackupPath(path.join(folder,label+'-'+stamp+'.'+ext),ext);if(!chosen)return null;
   const dest=validateArchivePath(chosen,ext),realParent=await fs.realpath(path.dirname(dest)),base=this.app.vault.adapter?.getBasePath?.();
   if(base){const relative=path.relative(await fs.realpath(base),realParent);if(relative===''||(!relative.startsWith('..'+path.sep)&&relative!=='..'&&!path.isAbsolute(relative)))throw Error('Save backups outside the vault.');}
-  this.redactionGuard();const zip=Backup.encode(capture.records,capture.config,capture.summary,this.manifest?.version||'0.6.4');const data=password?await Backup.encrypt(zip,password):zip;
+  this.redactionGuard();const zip=Backup.encode(capture.records,capture.config,capture.summary,this.manifest?.version||'0.6.5');const data=password?await Backup.encrypt(zip,password):zip;
   let created=false;try{const handle=await fs.open(dest,'wx',0o600);created=true;try{await handle.writeFile(data);await handle.sync();}finally{await handle.close();}const actual=await fs.readFile(dest);if(!actual.equals(data))throw Error('Written backup verification failed.');Backup.decode(password?await Backup.decrypt(actual,password):actual);}catch(e){if(created)await fs.unlink(dest).catch(()=>{});throw e;}
   return dest;
  }
