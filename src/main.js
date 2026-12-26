@@ -1347,7 +1347,7 @@ module.exports=class CommunityShareRegister extends Plugin{
   const chosen=await this.chooseBackupPath(path.join(folder,label+'-'+stamp+'.'+ext),ext);if(!chosen)return null;
   const dest=validateArchivePath(chosen,ext),realParent=await fs.realpath(path.dirname(dest)),base=this.app.vault.adapter?.getBasePath?.();
   if(base){const relative=path.relative(await fs.realpath(base),realParent);if(relative===''||(!relative.startsWith('..'+path.sep)&&relative!=='..'&&!path.isAbsolute(relative)))throw Error('Save backups outside the vault.');}
-  this.redactionGuard();const zip=Backup.encode(capture.records,capture.config,capture.summary,this.manifest?.version||'0.6.5');const data=password?await Backup.encrypt(zip,password):zip;
+  this.redactionGuard();const zip=Backup.encode(capture.records,capture.config,capture.summary,this.manifest?.version||'0.6.6');const data=password?await Backup.encrypt(zip,password):zip;
   let created=false;try{const handle=await fs.open(dest,'wx',0o600);created=true;try{await handle.writeFile(data);await handle.sync();}finally{await handle.close();}const actual=await fs.readFile(dest);if(!actual.equals(data))throw Error('Written backup verification failed.');Backup.decode(password?await Backup.decrypt(actual,password):actual);}catch(e){if(created)await fs.unlink(dest).catch(()=>{});throw e;}
   return dest;
  }

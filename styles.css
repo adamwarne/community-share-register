@@ -239,6 +239,8 @@ body.csr-dedicated-workspace .sidebar-toggle-button,
 body.csr-dedicated-workspace .workspace .clickable-icon:is([aria-label="Toggle left sidebar" i],[aria-label="Expand left sidebar" i],[aria-label="Collapse left sidebar" i],[aria-label="Toggle right sidebar" i],[aria-label="Expand right sidebar" i],[aria-label="Collapse right sidebar" i]),
 body.csr-dedicated-workspace .view-header .view-action:is([aria-label="More options" i],[aria-label="More actions" i]),
 body.csr-dedicated-workspace .view-header .view-actions .view-action:has(svg:is(.lucide-more-horizontal,.lucide-ellipsis,.lucide-more-vertical)) {display:none!important;}
+/* The register has its own navigation; keep native history in ordinary views. */
+body.csr-dedicated-workspace .workspace-leaf-content[data-type="community-share-register-view"] .view-header :is(.view-header-nav-buttons,.view-header-nav-button) {display:none!important;}
 /* Reconciliation is the only status item in dedicated mode. */
 .csr-reconciliation-status {display:none!important;}
 body.csr-dedicated-workspace:not(.csr-redacted-active) .status-bar .csr-reconciliation-status {display:flex!important;align-items:center;justify-content:flex-end;gap:7px;margin-left:auto;padding-inline:7px 0;cursor:pointer;background:transparent;border:0;color:var(--text-muted);white-space:nowrap;}

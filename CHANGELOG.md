@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.6 — register navigation polish
+
+- Hide the native history arrows in the dedicated Share Register view, without affecting ordinary Obsidian views or the normal workspace.
+
 ## 0.6.5 — member creation fix
 
 - Open the Add member form with empty contact fields when the member list passes a null record; preserve existing values during edits. Test the same invocation used by the member list, including saving and refreshing the view.
