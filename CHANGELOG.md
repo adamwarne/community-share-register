@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.8 — first-run Welcome detection
+
+- Recognise the new-vault Welcome wording reported in Obsidian 1.16.2 (including “When you are ready”) so the register automatically opens in the intended focused workspace. Preserve customised notes, attachments and existing workspace preferences.
+
 ## 0.6.7 — managed record navigation
 
 - Hide the duplicate native file-path breadcrumbs and history arrows on rendered member, tranche and journal records in Dedicated workspace. Keep the register breadcrumbs, tabs, ordinary notes and normal workspace unchanged.

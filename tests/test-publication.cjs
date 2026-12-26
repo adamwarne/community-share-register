@@ -14,7 +14,9 @@ const {registerSettings}=ctx.test;
  assert.equal(await p.initialSetup(),false);assert.equal(saved,1);
  // Only empty or unmodified Welcome-only vaults receive the dedicated layout.
  const stock='This is your new *vault*.\n\nMake a note of something, [[create a link]], or try [the Importer](https://help.obsidian.md/importer)!\n\nWhen you’re ready, delete this note and make the vault your own.'.replace('’',"'");
- for(const [paths,content,dedicated] of [[[],stock,true],[['Welcome.md'],stock,true],[['Welcome.md'],'My own note',false],[['Welcome.md','picture.png'],stock,false],[['Other.md'],stock,false]]){
+ const current=stock.replace("When you're ready","When you are ready");
+ const currentPlain="This is your new *vault*.\n\nMake a note of something, create a link, or try the Importer!\n\nWhen you are ready, delete this note and make the vault your own.";
+ for(const [paths,content,dedicated] of [[[],stock,true],[['Welcome.md'],stock,true],[['Welcome.md'],current,true],[['Welcome.md'],currentPlain,true],[['Welcome.md'],current+'\n\nMy notes',false],[['Welcome.md'],currentPlain.replace('create a link','my own link'),false],[['Welcome.md'],'My own note',false],[['Welcome.md','picture.png'],stock,false],[['Other.md'],stock,false]]){
   const q=new P();q.journalSettings=registerSettings(null);let graphClosed=0,welcomeClosed=0,otherClosed=0,activated=0,applied=0,saved=0;
   const graph={detach:()=>graphClosed++},welcome={view:{file:{path:'Welcome.md'}},detach:()=>welcomeClosed++},other={view:{file:{path:'Other.md'}},detach:()=>otherClosed++},register={};
   q.app={vault:{getFiles:()=>paths.map(path=>({path})),getMarkdownFiles:()=>paths.filter(x=>x.endsWith('.md')).map(path=>({path})),read:async()=>content},workspace:{getLeavesOfType:type=>type==='graph'?[graph]:type==='markdown'?[welcome,other]:[]}};
@@ -24,6 +26,6 @@ const {registerSettings}=ctx.test;
  }
  const empty={ok:false,rows:[],issues:['No valid share tranches recorded.']};
  const displayed=[];p.showReconciliation({createEl:(tag,opts)=>displayed.push(opts)},empty);assert.equal(displayed[0].text,'Not yet configured');assert(!displayed.some(x=>x.cls==='csr-error'));
- const m=JSON.parse(fs.readFileSync('manifest.json'));assert.equal(m.version,'0.6.7');assert.equal(m.minAppVersion,'1.15.1');assert.equal(m.isDesktopOnly,true);assert(m.description.length<=250&&m.description.endsWith('.'));assert(!m.id.includes('obsidian'));assert.equal(m.id,'community-share-register');assert.equal(m.author,'Adam Warne');assert.match(fs.readFileSync('LICENSE','utf8'),/Copyright \(c\) 2026 Adam Warne/);assert.equal(JSON.parse(fs.readFileSync('package.json')).license,'MIT');assert.equal(JSON.parse(fs.readFileSync('versions.json'))[m.version],m.minAppVersion);
+ const m=JSON.parse(fs.readFileSync('manifest.json'));assert.equal(m.version,'0.6.8');assert.equal(m.minAppVersion,'1.15.1');assert.equal(m.isDesktopOnly,true);assert(m.description.length<=250&&m.description.endsWith('.'));assert(!m.id.includes('obsidian'));assert.equal(m.id,'community-share-register');assert.equal(m.author,'Adam Warne');assert.match(fs.readFileSync('LICENSE','utf8'),/Copyright \(c\) 2026 Adam Warne/);assert.equal(JSON.parse(fs.readFileSync('package.json')).license,'MIT');assert.equal(JSON.parse(fs.readFileSync('versions.json'))[m.version],m.minAppVersion);
  console.log('PASS: safe first-run dedicated workspace, empty and stock Welcome-only vaults, custom notes and attachments retained, Graph/Welcome tabs closed once, neutral empty reconciliation, existing settings and manifest.');
 })().catch(e=>{console.error(e);process.exitCode=1});
